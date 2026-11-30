@@ -349,6 +349,7 @@ Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'`; `write:
 
 - `body` lưu CHỮ THUẦN có ký hiệu Markdown tối giản (xem `RichText`); trích đoạn/meta/JSON-LD dùng `stripFormat` (lib/forum).
 - Ảnh bài: POST /api/forum nhận multipart (`images` ×≤3, client `shrinkImage` 1600px; tổng ≤4,4 MB vì Vercel giới hạn 4,5 MB) -> `toWebp` 1280px q74 -> Storage `forum/{postId}/{i}.webp`; rate-limit 9 ảnh/giờ/tài khoản; ghi bài lỗi thì xoá ảnh; người viết gỡ bài -> xoá ảnh (admin ẩn thì giữ). Danh sách chỉ trả `imageCount` (icon máy ảnh trên vé), trang bài hiện `PhotoSlider`. `authed()` chỉ gắn Content-Type JSON khi body là chuỗi (FormData để trình duyệt tự đặt boundary).
+- Khối mời viết bài (`WriteCta`, "Hãy là người mở lời") có nút ✕: ẩn vĩnh viễn trên máy đó qua localStorage `wish-tree:forum-cta-hidden`='1' (mặc định ẩn tới khi đọc xong localStorage để không nháy).
 - `pinned: true` -> `pinFirst()` đưa lên đầu danh sách (sau lọc chủ đề + sắp xếp, trước chia trang); admin bật/tắt ở tab Tâm sự → "Bài mới nhất" (PATCH action pin/unpin).
 - Xem Trải lòng ở local khi CHƯA có khoá Admin: `npm run dev` đọc bài mẫu từ `.dev-preview/forum.json` (gitignore; mảng doc forumPosts dạng phẳng, `createdAt` ISO) qua `devPreviewPosts()` trong lib/forumServer — production luôn bỏ qua.
 - Bài #1 "Kể câu chuyện trước, rồi hãy ước" của Người giữ cây (`staff:true`, không uid, ghim) được ghi thẳng qua Firestore REST ngày 30/11/2026.

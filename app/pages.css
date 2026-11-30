@@ -3850,3 +3850,30 @@ a.tk-text.tk-open:hover {
     display: none;
   }
 }
+
+/* nút ✕ ẩn khối mời viết bài (nhớ ở localStorage) */
+.fr-cta {
+  position: relative;
+}
+.fr-cta-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--pg-muted, #8a7a6c);
+  cursor: pointer;
+}
+.fr-cta-x:hover,
+.fr-cta-x:focus-visible {
+  background: color-mix(in srgb, var(--pg-ink) 8%, transparent);
+  color: var(--pg-ink);
+}
+.fr-cta-main {
+  padding-right: 26px;
+}

@@ -64,9 +64,26 @@ function MyPosts() {
   )
 }
 
+/** Người dùng bấm ✕ trên khối mời viết bài -> nhớ ở localStorage, không hiện lại trên máy này. */
+const CTA_HIDE_KEY = 'wish-tree:forum-cta-hidden'
+
 /** CTA mời viết bài: khi còn suất -> "Hãy là người mở lời" + huy hiệu + thanh suất; hết suất -> lời mời chung. */
 function WriteCta() {
   const [left, setLeft] = useState<number | null>(null)
+  const [hidden, setHidden] = useState(true) // mặc định ẩn tới khi đọc localStorage (tránh nháy hiện rồi tắt)
+  useEffect(() => {
+    try {
+      setHidden(localStorage.getItem(CTA_HIDE_KEY) === '1')
+    } catch {
+      setHidden(false)
+    }
+  }, [])
+  const dismiss = () => {
+    setHidden(true)
+    try {
+      localStorage.setItem(CTA_HIDE_KEY, '1')
+    } catch {}
+  }
   useEffect(() => {
     let alive = true
     fetch('/api/forum/count')
@@ -77,10 +94,13 @@ function WriteCta() {
       alive = false
     }
   }, [])
-  if (left === null) return null
+  if (left === null || hidden) return null
   const pioneer = left > 0
   return (
     <section className={`fr-cta${pioneer ? ' pioneer' : ''}`} aria-label="Mời viết bài">
+      <button type="button" className="fr-cta-x" aria-label="Ẩn thông báo này" title="Ẩn thông báo này" onClick={dismiss}>
+        <Icon name="x" size={16} />
+      </button>
       <div className="fr-cta-main">
         <p className="fr-cta-k">{pioneer ? 'Hãy là người mở lời' : 'Có điều gì đang đè nặng?'}</p>
         {pioneer ? (
