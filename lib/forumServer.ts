@@ -7,7 +7,7 @@ import { getAdminDb, isAdminConfigured } from './firebase.admin'
 import { millis } from './wishServer'
 import { adminDisplayName } from './adminAuth'
 import { isStickerKey } from './stickers'
-import { excerpt, isBadgeKey, postPath, FORUM_PATH, type ForumPost, type ForumPostSummary, type ForumReply } from './forum'
+import { IMG_MAX, excerpt, isBadgeKey, type PostImage, postPath, FORUM_PATH, type ForumPost, type ForumPostSummary, type ForumReply } from './forum'
 
 export const postsCol = (db: Firestore) => db.collection('forumPosts')
 
@@ -30,7 +30,16 @@ export function publicPost(d: DocumentSnapshot): ForumPost {
     lastActivityAt: millis(x.lastActivityAt) || millis(x.createdAt),
     wishNo: typeof x.wishNo === 'number' ? x.wishNo : null,
     pinned: Boolean(x.pinned),
+    images: readImages(x.images),
   }
+}
+
+function readImages(v: unknown): PostImage[] {
+  if (!Array.isArray(v)) return []
+  return v
+    .filter((i) => i && typeof i.url === 'string' && typeof i.w === 'number' && typeof i.h === 'number')
+    .slice(0, IMG_MAX)
+    .map((i) => ({ url: String(i.url), w: i.w, h: i.h }))
 }
 
 /** Bài ghim lên đầu (giữ nguyên thứ tự còn lại) — gọi SAU khi lọc chủ đề + sắp xếp, TRƯỚC khi chia trang. */
@@ -40,8 +49,8 @@ export const pinFirst = <T extends { pinned: boolean }>(xs: T[]): T[] => [
 ]
 
 export function summarize(p: ForumPost): ForumPostSummary {
-  const { body, ...rest } = p
-  return { ...rest, excerpt: excerpt(body) }
+  const { body, images, ...rest } = p
+  return { ...rest, excerpt: excerpt(body), imageCount: images.length }
 }
 
 export function publicReply(d: DocumentSnapshot, viewerUid: string | null): ForumReply {

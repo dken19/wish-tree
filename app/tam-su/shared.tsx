@@ -17,7 +17,7 @@ export async function authed(input: string, init?: RequestInit) {
     ...init,
     headers: {
       ...(init?.headers ?? {}),
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(typeof init?.body === 'string' ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
   })
@@ -81,6 +81,12 @@ export function PostTicket({ p, fresh }: { p: ForumPostSummary; fresh?: number }
             <ReactionIcon kind="heart" size={15} />
             {p.hugCount}
           </span>
+          {p.imageCount ? (
+            <span className="fp-stat" aria-label={`${p.imageCount} ảnh`}>
+              <Icon name="camera" size={15} />
+              {p.imageCount}
+            </span>
+          ) : null}
           {p.wishNo ? (
             <span className="fp-stat fp-wish">
               <Icon name="lantern" size={15} />

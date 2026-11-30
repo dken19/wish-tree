@@ -161,6 +161,7 @@ components/
     Badge.tsx          # viên huy hiệu cạnh tên (huân chương mini + tên, màu theo loại; `big` cho trang cá nhân)
     BadgeArt.tsx       # HÌNH huy hiệu: huân chương SVG vẽ tay (ruy băng + đĩa gradient + vành vàng + biểu tượng riêng mỗi loại); `locked` = xám mờ (KHÔNG icon khoá)
     RichText.tsx       # hiển thị bài Trải lòng có định dạng: Markdown tối giản (**đậm**, *nghiêng*, ==tô sáng==, "> " trích dẫn, "- " danh sách) -> phần tử React, KHÔNG dangerouslySetInnerHTML
+    PhotoSlider.tsx    # SLIDE ảnh bài Trải lòng (scroll-snap ngang, chấm + mũi tên + số 1/3, bấm -> lightbox ←/→/vuốt); KHÔNG xếp ảnh dọc
     FormatBar.tsx      # thanh định dạng trên textarea viết bài (bọc ký hiệu quanh vùng chọn, Ctrl/⌘+B/I) + nút Xem trước ở ComposeView
     Sticker.tsx        # Sticker (1 nhãn dán) + StickerBar (Nhãn dán / Biểu cảm) cho ô bình luận
     FocusHUD.tsx       # overlay phòng (tông mực trúc + nhấn vàng đèn): MẶC ĐỊNH THU GỌN (thanh mini: online + giờ Pomodoro + Rời phòng) — bấm mở bảng: số FLIP lớn = đếm ngược Pomodoro (màu theo phase), giờ Hà Nội 1 dòng nhỏ (ref), chọn 25/50 phút, Bắt đầu/Đặt lại, tên + Rời phòng; nút "Ra bàn thờ xin lời chúc" (walkTo shrine) + "Về chỗ ngồi"; mini bar có icon đèn khi được chúc phúc; ẩn khi shrineOpen; số online = sessions + bots
@@ -347,11 +348,12 @@ Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'`; `write:
 ### Firestore `forumPosts` (Gốc Cây Tâm Sự) + `forumReports` + `notifications`
 
 - `body` lưu CHỮ THUẦN có ký hiệu Markdown tối giản (xem `RichText`); trích đoạn/meta/JSON-LD dùng `stripFormat` (lib/forum).
+- Ảnh bài: POST /api/forum nhận multipart (`images` ×≤3, client `shrinkImage` 1600px; tổng ≤4,4 MB vì Vercel giới hạn 4,5 MB) -> `toWebp` 1280px q74 -> Storage `forum/{postId}/{i}.webp`; rate-limit 9 ảnh/giờ/tài khoản; ghi bài lỗi thì xoá ảnh; người viết gỡ bài -> xoá ảnh (admin ẩn thì giữ). Danh sách chỉ trả `imageCount` (icon máy ảnh trên vé), trang bài hiện `PhotoSlider`. `authed()` chỉ gắn Content-Type JSON khi body là chuỗi (FormData để trình duyệt tự đặt boundary).
 - `pinned: true` -> `pinFirst()` đưa lên đầu danh sách (sau lọc chủ đề + sắp xếp, trước chia trang); admin bật/tắt ở tab Tâm sự → "Bài mới nhất" (PATCH action pin/unpin).
 - Xem Trải lòng ở local khi CHƯA có khoá Admin: `npm run dev` đọc bài mẫu từ `.dev-preview/forum.json` (gitignore; mảng doc forumPosts dạng phẳng, `createdAt` ISO) qua `devPreviewPosts()` trong lib/forumServer — production luôn bỏ qua.
 - Bài #1 "Kể câu chuyện trước, rồi hãy ước" của Người giữ cây (`staff:true`, không uid, ghim) được ghi thẳng qua Firestore REST ngày 30/11/2026.
 ```ts
-forumPosts/{id}: { no, title, body, topic: TopicKey, uid, author, photo?, anon: bool, staff?, pinned?, wishId?, wishNo?,
+forumPosts/{id}: { no, title, body, topic: TopicKey, uid, author, photo?, anon: bool, staff?, pinned?, images?: {url,w,h,path}[] (≤3), wishId?, wishNo?,
   status: 'live'|'hidden'|'deleted', flagged?, replyCount, hugCount, reportCount, createdAt, lastActivityAt }
 forumPosts/{id}/replies/{id}: { text, sticker?, uid, author, photo?, anon, op, staff?, hidden, reportCount, createdAt }
 forumPosts/{id}/hugs/{uid}: { on: bool, createdAt }  // bỏ ôm = on:false (không xoá)

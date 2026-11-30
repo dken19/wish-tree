@@ -7,6 +7,7 @@ import Icon from '@/components/ui/Icon'
 import ReactionIcon from '@/components/ui/ReactionIcon'
 import { Sticker, StickerBar } from '@/components/ui/Sticker'
 import RichText from '@/components/ui/RichText'
+import PhotoSlider from '@/components/ui/PhotoSlider'
 import Badge from '@/components/ui/Badge'
 import type { StickerKey } from '@/lib/stickers'
 import Link from 'next/link'
@@ -159,6 +160,7 @@ export default function PostView({ post }: { post: ForumPost }) {
         <div className="fr-post-body">
           <RichText text={post.body} />
         </div>
+        {post.images.length > 0 && <PhotoSlider images={post.images} alt={`Ảnh kèm bài: ${post.title}`} />}
 
         {post.wish && (
           <Link className="fr-wishcard" href={`/dieu-uoc/${post.wish.no}`}>

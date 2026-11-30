@@ -3630,3 +3630,223 @@ a.tk-text.tk-open:hover {
 .fr-post-body li {
   margin: 2px 0;
 }
+
+/* SLIDE ẢNH bài Trải lòng (components/ui/PhotoSlider): scroll-snap ngang, 1 ảnh/khung */
+.ps {
+  position: relative;
+  margin: 4px 0 18px;
+  max-width: 68ch;
+}
+.ps-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--pg-ink) 7%, transparent);
+  max-height: 70vh;
+  max-height: 70dvh;
+}
+.ps-track::-webkit-scrollbar {
+  display: none;
+}
+.ps-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: zoom-in;
+}
+.ps-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ps-img {
+  object-fit: contain;
+}
+.ps-fill {
+  z-index: -1;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.15) brightness(0.9);
+  transform: scale(1.15);
+}
+.ps-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  margin-top: -18px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(20, 14, 10, 0.45);
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.ps-nav.prev {
+  left: 8px;
+}
+.ps-nav.next {
+  right: 8px;
+}
+.ps-nav.next svg {
+  transform: scaleX(-1);
+}
+.ps-nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.ps-count {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(20, 14, 10, 0.5);
+  pointer-events: none;
+}
+.ps-dots {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 4px;
+}
+.ps-dots button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.ps-dots button::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pg-ink) 28%, transparent);
+  transition: background-color 0.15s, transform 0.15s;
+}
+.ps-dots button[aria-current='true']::before {
+  background: var(--pg-act);
+  transform: scale(1.25);
+}
+.ps-box .ps-nav {
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.ps-box .ps-nav.prev {
+  left: 12px;
+}
+.ps-box .ps-nav.next {
+  right: 12px;
+}
+.ps-count-box {
+  top: max(22px, env(safe-area-inset-top));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+@media (pointer: coarse) {
+  /* điện thoại: vuốt là chính, ẩn mũi tên trong khung bài cho gọn (lightbox vẫn có) */
+  .ps > .ps-nav {
+    display: none;
+  }
+}
+
+/* chọn ảnh khi viết bài Trải lòng */
+.fr-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.fr-imgs .img-pick-prev {
+  width: 72px;
+  height: 72px;
+}
+.fr-imgs .img-pick-btn {
+  height: 72px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 12px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  border-color: var(--pg-line);
+}
+.fr-opt {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--pg-sub, #8a7a6c);
+}
+
+/* Màn rất hẹp (≤400px): nút Viết bài ở thanh trên chỉ còn icon (khối CTA bên dưới đã có nút chữ đầy đủ) */
+@media (max-width: 400px) {
+  .fr-bar-write {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .fr-bar-write span {
+    display: none;
+  }
+}
+/* vùng bấm đủ lớn cho ngón tay */
+.ps-dots button {
+  width: 28px;
+  height: 28px;
+}
+.fmt-preview {
+  min-height: 36px;
+  padding: 6px 2px;
+}
+
+/* Màn hẹp: 2 nút chọn (tiến độ / công khai-riêng tư) chia đều bề ngang thẻ, chữ xuống dòng thay vì bị cắt */
+@media (max-width: 420px) {
+  .acc-progress {
+    display: flex;
+    max-width: 100%;
+  }
+  .acc-seg {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .acc-seg svg {
+    flex: none;
+  }
+}
+@media (max-width: 360px) {
+  /* 320px: bỏ icon để chữ đủ chỗ, còn dài thì cho xuống dòng (đè white-space: nowrap mặc định) */
+  .acc-seg {
+    white-space: normal;
+  }
+  .acc-seg svg {
+    display: none;
+  }
+}

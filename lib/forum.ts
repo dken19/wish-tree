@@ -71,14 +71,19 @@ export type ForumPost = {
   lastActivityAt: number
   /** ghim đầu danh sách (admin bật/tắt) */
   pinned: boolean
+  /** ảnh đính kèm (tối đa IMG_MAX, WebP do server nén) — danh sách chỉ nhận số lượng `imageCount` */
+  images: PostImage[]
   /** số #N của điều ước gắn kèm (người viết chọn từ ước của mình hoặc viết mới) */
   wishNo: number | null
   /** điều ước gắn kèm — chỉ trang chi tiết đọc lại (còn công khai mới trả) */
   wish?: LinkedWish | null
 }
+export type PostImage = { url: string; w: number; h: number }
+/** Tối đa số ảnh mỗi bài (hiện dạng slide ở trang bài). */
+export const IMG_MAX = 3
 export type LinkedWish = { no: number; text: string; theme: string }
 /** Bản rút gọn cho danh sách. */
-export type ForumPostSummary = Omit<ForumPost, 'body'> & { excerpt: string }
+export type ForumPostSummary = Omit<ForumPost, 'body' | 'images'> & { excerpt: string; imageCount: number }
 
 export type ForumReply = {
   id: string

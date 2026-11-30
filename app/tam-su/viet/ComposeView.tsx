@@ -6,6 +6,7 @@ import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
 import {
   BODY_MAX,
+  IMG_MAX,
   DRAFT_KEY,
   FORUM_NAME,
   FORUM_PATH,
@@ -27,6 +28,7 @@ import { GoogleButton, authed } from '../shared'
 import Badge from '@/components/ui/Badge'
 import FormatBar, { applyFormat, formatKey } from '@/components/ui/FormatBar'
 import RichText from '@/components/ui/RichText'
+import { shrinkImage } from '@/lib/imageResize'
 
 /** Gắn điều ước (tuỳ chọn): none / chọn ước công khai của mình / viết ước mới (đăng lên cây khi đăng bài). */
 type WishMode = 'none' | 'pick' | 'new'
@@ -173,6 +175,42 @@ export default function ComposeView() {
   const loaded = useRef(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [preview, setPreview] = useState(false)
+  // ảnh đính kèm (KHÔNG lưu nháp: blob chỉ sống trong phiên) — thu nhỏ ở máy trước khi gửi
+  const [imgs, setImgs] = useState<{ blob: Blob; url: string }[]>([])
+  const [imgBusy, setImgBusy] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const imgsRef = useRef(imgs)
+  useEffect(() => {
+    imgsRef.current = imgs
+  }, [imgs])
+  useEffect(() => () => imgsRef.current.forEach((x) => URL.revokeObjectURL(x.url)), [])
+  async function pickImgs(list: FileList | null) {
+    if (!list?.length) return
+    const room = IMG_MAX - imgs.length
+    const files = [...list].filter((f) => f.type.startsWith('image/')).slice(0, room)
+    if (list.length > room) setErr(`Tối đa ${IMG_MAX} ảnh mỗi bài`)
+    setImgBusy(true)
+    try {
+      const out: { blob: Blob; url: string }[] = []
+      for (const f of files) {
+        try {
+          const blob = await shrinkImage(f, { max: 1600 })
+          out.push({ blob, url: URL.createObjectURL(blob) })
+        } catch {
+          setErr('Có ảnh không đọc được, thử ảnh khác nhé')
+        }
+      }
+      setImgs((x) => [...x, ...out].slice(0, IMG_MAX))
+    } finally {
+      setImgBusy(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+  const dropImg = (i: number) =>
+    setImgs((x) => {
+      URL.revokeObjectURL(x[i].url)
+      return x.filter((_, j) => j !== i)
+    })
 
   // Bài dài dễ mất -> nháp tự lưu localStorage (cả khi chưa đăng nhập: viết trước, đăng nhập sau).
   useEffect(() => {
@@ -268,10 +306,18 @@ export default function ComposeView() {
         setD((x) => ({ ...x, wishMode: 'pick', wishId, wishText: '' }))
         setMyWishes((m) => [{ id: wishId, no: wb.no, text: d.wishText.trim(), theme: d.wishTheme, status: wb.status }, ...(m ?? [])])
       }
-      const r = await authed('/api/forum', {
-        method: 'POST',
-        body: JSON.stringify({ title, body, topic: d.topic, anon: d.anon, wishId: wishId || undefined }),
-      })
+      let payload: string | FormData = JSON.stringify({ title, body, topic: d.topic, anon: d.anon, wishId: wishId || undefined })
+      if (imgs.length) {
+        const fd = new FormData()
+        fd.set('title', title)
+        fd.set('body', body)
+        fd.set('topic', d.topic)
+        if (d.anon) fd.set('anon', '1')
+        if (wishId) fd.set('wishId', wishId)
+        imgs.forEach((x, i) => fd.append('images', x.blob, `anh-${i}.${x.blob.type === 'image/webp' ? 'webp' : 'jpg'}`))
+        payload = fd
+      }
+      const r = await authed('/api/forum', { method: 'POST', body: payload })
       const b = await r.json().catch(() => ({}))
       if (!r.ok) return setErr(b.error ?? 'Đăng chưa được, thử lại nhé')
       try {
@@ -358,6 +404,33 @@ export default function ComposeView() {
           <i className="fr-count">
             {d.body.length.toLocaleString('vi-VN')}/{BODY_MAX.toLocaleString('vi-VN')}
           </i>
+        </div>
+
+        <div className="fr-field">
+          <span>
+            Ảnh kèm theo <i className="fr-opt">(tuỳ chọn, tối đa {IMG_MAX} ảnh, hiện dạng slide)</i>
+          </span>
+          <div className="fr-imgs">
+            {imgs.map((x, i) => (
+              <div className="img-pick-prev" key={x.url}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước cục bộ (blob:) */}
+                <img src={x.url} alt={`Ảnh ${i + 1} sẽ đính kèm`} />
+                <button type="button" className="img-pick-x" aria-label={`Bỏ ảnh ${i + 1}`} onClick={() => dropImg(i)}>
+                  <Icon name="x" size={12} />
+                </button>
+              </div>
+            ))}
+            {imgs.length < IMG_MAX && (
+              <button type="button" className="img-pick-btn" disabled={imgBusy} onClick={() => fileRef.current?.click()}>
+                <Icon name="camera" size={18} />
+                {imgBusy ? 'Đang thu nhỏ…' : 'Thêm ảnh'}
+              </button>
+            )}
+            <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => pickImgs(e.target.files)} />
+          </div>
+          {d.anon && imgs.length > 0 && (
+            <p className="fr-hint">Đăng ẩn danh: đừng dùng ảnh có mặt bạn, giấy tờ hay tin nhắn có tên người khác nhé.</p>
+          )}
         </div>
 
         <WishLinker d={d} set={set} myWishes={myWishes} loggedIn={!!user} />

@@ -173,9 +173,9 @@ export default function ForumView() {
             Bài của tôi
           </button>
         </div>
-        <Link className="pg-btn primary" href={`${FORUM_PATH}/viet`}>
+        <Link className="pg-btn primary fr-bar-write" href={`${FORUM_PATH}/viet`} aria-label="Viết bài">
           <Icon name="pen" size={16} />
-          Viết bài
+          <span>Viết bài</span>
         </Link>
       </div>
 

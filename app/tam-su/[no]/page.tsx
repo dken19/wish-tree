@@ -46,6 +46,7 @@ export default async function PostPage({ params }: Props) {
     '@type': 'DiscussionForumPosting',
     headline: p.title,
     text: stripFormat(p.body),
+    ...(p.images.length ? { image: p.images.map((i) => i.url) } : {}),
     inLanguage: 'vi-VN',
     url: `https://cayuocnguyen.io.vn${postPath(p.no)}`,
     datePublished: p.createdAt ? new Date(p.createdAt).toISOString() : undefined,
