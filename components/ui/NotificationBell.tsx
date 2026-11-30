@@ -1,0 +1,152 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useScene } from '@/store/useScene'
+import { getIdToken } from '@/lib/auth'
+import { formatWishTime } from '@/lib/wishMeta'
+import Icon from './Icon'
+
+type Item = {
+  id: string
+  type: string
+  actor: string | null
+  href: string
+  title: string
+  text: string
+  read: boolean
+  createdAt: number
+}
+
+const VERB: Record<string, string> = {
+  'post-reply': 'đã hồi âm bài của bạn',
+  'thread-reply': 'cũng vừa hồi âm bài bạn tham gia',
+  'post-hug': 'đã gửi bạn một cái ôm',
+  'wish-comment': 'đã bình luận điều ước của bạn',
+  'wish-reaction': 'đã thả cảm xúc cho điều ước của bạn',
+}
+
+const POLL_MS = 2 * 60 * 1000
+
+async function call(init?: RequestInit) {
+  const token = await getIdToken()
+  if (!token) return null
+  return fetch('/api/notifications', {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+    },
+  })
+}
+
+/**
+ * Nút CHUÔNG thông báo (chỉ hiện khi đã đăng nhập): số chưa đọc + bảng thả xuống.
+ * Tải khi mở trang + mỗi 2 phút lúc tab đang hiện (không realtime -> rẻ). `variant` = chỗ đặt.
+ */
+export default function NotificationBell({ variant = 'home' }: { variant?: 'home' | 'page' }) {
+  const router = useRouter()
+  const user = useScene((s) => s.user)
+  const [items, setItems] = useState<Item[]>([])
+  const [unread, setUnread] = useState(0)
+  const [open, setOpen] = useState(false)
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  const load = useCallback(async () => {
+    const r = await call().catch(() => null)
+    if (!r?.ok) return
+    const b = await r.json().catch(() => null)
+    if (!b) return
+    setItems(b.items)
+    setUnread(b.unread)
+  }, [])
+
+  useEffect(() => {
+    if (!user) return
+    const tick = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    tick()
+    const id = setInterval(tick, POLL_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [user, load])
+
+  // bấm ra ngoài -> đóng
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+
+  if (!user) return null
+
+  const go = (it: Item) => {
+    setOpen(false)
+    if (!it.read) {
+      setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, read: true } : x)))
+      setUnread((n) => Math.max(0, n - 1))
+      call({ method: 'PATCH', body: JSON.stringify({ id: it.id }) }).catch(() => {})
+    }
+    router.push(it.href)
+  }
+  const readAll = () => {
+    setItems((xs) => xs.map((x) => ({ ...x, read: true })))
+    setUnread(0)
+    call({ method: 'PATCH', body: '{}' }).catch(() => {})
+  }
+
+  return (
+    <div className={`ntf ntf-${variant}`} ref={boxRef}>
+      <button
+        className="ntf-btn"
+        aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((v) => !v)
+          if (!open) load()
+        }}
+      >
+        <Icon name="bell" size={19} />
+        {unread > 0 && <span className="ntf-n">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      {open && (
+        <div className="ntf-panel" role="dialog" aria-label="Thông báo">
+          <div className="ntf-head">
+            <b>Thông báo</b>
+            {unread > 0 && (
+              <button className="ntf-all" onClick={readAll}>
+                Đánh dấu đã đọc
+              </button>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <p className="ntf-empty">
+              Chưa có gì mới. Khi có người hồi âm, ôm hay thả cảm xúc cho bạn, thông báo sẽ hiện ở đây.
+            </p>
+          ) : (
+            <ul className="ntf-list">
+              {items.map((it) => (
+                <li key={it.id}>
+                  <button className={it.read ? undefined : 'unread'} onClick={() => go(it)}>
+                    <span className="ntf-line">
+                      <b>{it.actor ?? 'Một người ẩn danh'}</b> {VERB[it.type] ?? 'đã tương tác với bạn'}
+                    </span>
+                    {it.title && <span className="ntf-title">“{it.title}”</span>}
+                    {it.text && it.type !== 'post-hug' && <span className="ntf-text">{it.text}</span>}
+                    <span className="ntf-time">{formatWishTime(it.createdAt)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

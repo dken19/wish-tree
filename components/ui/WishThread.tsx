@@ -6,10 +6,17 @@ import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { MAX_COMMENT_LEN, validateComment } from '@/lib/profanity'
 import { REPORT_REASONS, formatWishTime, type ReportReason } from '@/lib/wishMeta'
 import Icon from './Icon'
+import { Sticker, StickerBar } from './Sticker'
+import type { StickerKey } from '@/lib/stickers'
+import type { BadgeKey } from '@/lib/forum'
+import Badge from './Badge'
 
 type Comment = {
   id: string
   text: string
+  sticker?: StickerKey | null
+  /** huy hiệu cạnh tên (Người Mở Lời…) */
+  badge?: BadgeKey | null
   author: string
   photo: string | null
   createdAt: number
@@ -121,6 +128,7 @@ export default function WishThread({
   const [items, setItems] = useState<Comment[] | null>(null)
   const [error, setError] = useState('')
   const [text, setText] = useState('')
+  const [sticker, setSticker] = useState<StickerKey | null>(null)
   const [sending, setSending] = useState(false)
   const [formErr, setFormErr] = useState('')
 
@@ -144,7 +152,7 @@ export default function WishThread({
   }, [wishId, user?.uid])
 
   async function send() {
-    const v = validateComment(text)
+    const v = sticker && !text.trim() ? { ok: true as const } : validateComment(text)
     if (!v.ok) {
       setFormErr(v.reason)
       return
@@ -154,7 +162,7 @@ export default function WishThread({
     try {
       const r = await authed(`/api/wishes/${encodeURIComponent(wishId)}/comments`, {
         method: 'POST',
-        body: JSON.stringify({ text: text.trim() }),
+        body: JSON.stringify({ text: text.trim(), sticker }),
       })
       const b = await r.json().catch(() => ({}))
       if (!r.ok) {
@@ -165,6 +173,7 @@ export default function WishThread({
       setItems(next)
       onCount?.(next.length)
       setText('')
+      setSticker(null)
     } catch {
       setFormErr('Mất kết nối, thử lại nhé')
     } finally {
@@ -192,10 +201,12 @@ export default function WishThread({
                   <img src={c.photo} alt="" width={20} height={20} referrerPolicy="no-referrer" />
                 )}
                 <b>{c.author}</b>
+                {c.badge && <Badge k={c.badge} />}
                 {c.staff && <span className="wt-badge">Giữ cây</span>}
                 <span className="wt-time">{formatWishTime(c.createdAt)}</span>
               </div>
-              <p>{c.text}</p>
+              {c.sticker && <Sticker k={c.sticker} />}
+              {c.text && <p>{c.text}</p>}
               {!c.mine && <ReportButton wishId={wishId} commentId={c.id} />}
             </li>
           ))}
@@ -211,9 +222,10 @@ export default function WishThread({
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
+          <StickerBar sticker={sticker} onSticker={setSticker} onEmoji={(e) => setText((t) => (t + e).slice(0, MAX_COMMENT_LEN))} />
           <div className="wt-form-row">
             {formErr ? <span className="wt-err">{formErr}</span> : <span />}
-            <button className="wt-send" disabled={sending || !text.trim()} onClick={send}>
+            <button className="wt-send" disabled={sending || (!text.trim() && !sticker)} onClick={send}>
               {sending ? 'Đang gửi…' : 'Bình luận'}
             </button>
           </div>

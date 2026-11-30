@@ -8,6 +8,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Gốc Cây Tâm Sự (forumPosts + replies/hugs), forumReports, notifications, badges: KHÔNG có rule đọc
+    // -> mặc định cấm client; mọi đọc/ghi qua API route (Admin SDK).
+
     // Phiên online phòng Rừng Trúc: ai cũng đọc được (không chứa PII).
     // Mọi ghi đi qua /api/presence (Admin SDK) -> bỏ qua rules này.
     match /sessions/{id} {

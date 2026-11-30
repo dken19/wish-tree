@@ -58,8 +58,9 @@ export default function AboutPage() {
             <Link href="/dieu-uoc">Tất cả điều ước</Link>, lọc theo chủ đề.
           </li>
           <li>
-            <b>Phòng ôn bài Rừng Trúc</b>: học / làm việc cùng người khác với
-            đồng hồ Pomodoro.
+            <b>Gốc Cây Tâm Sự</b>: viết bài dài kể chuyện (có thể ẩn danh), gắn
+            kèm một điều ước, nhận hồi âm và những cái ôm —{" "}
+            <Link href="/tam-su">ghé thăm</Link>.
           </li>
           <li>
             <b>Kỹ năng sống</b>: hướng dẫn ngắn về nấu ăn, trồng cây, chụp ảnh,

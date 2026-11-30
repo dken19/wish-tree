@@ -48,8 +48,8 @@ export default function HomeClient() {
 
       {!roomOpen && (
         <div className="ui hint">
-          Chạm <b>tờ giấy</b> để đọc. Mở <b>cuộn bí kíp</b> ở góc dưới để viết điều ước, vào phòng
-          ôn bài hay học kỹ năng sống.
+          Chạm <b>tờ giấy</b> để đọc. Mở <b>Menu</b> ở góc dưới để viết điều ước hoặc vào{' '}
+          <b>Trải lòng</b> kể chuyện dài hơn.
         </div>
       )}
 

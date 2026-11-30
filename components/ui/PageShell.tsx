@@ -2,6 +2,8 @@
 import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import Icon from './Icon'
+import NotificationBell from './NotificationBell'
+import AuthBridge from '@/components/AuthBridge'
 import { SKY_LABEL, phaseFromUrl, skyPhase, vnClock, type SkyPhase } from '@/lib/skyPhase'
 
 // Đèn trời: x = vị trí ngang (%), s = cỡ (xa nhỏ/mờ, gần to/rõ), d = giây bay hết màn, delay âm =
@@ -190,6 +192,7 @@ export default function PageShell({
   lead,
   aside,
   backLabel = 'Về cây ước nguyện',
+  backHref = '/',
   plainTitle = false,
   stats,
   clock = true,
@@ -200,6 +203,8 @@ export default function PageShell({
   lead?: React.ReactNode
   aside?: React.ReactNode
   backLabel?: string
+  /** Đích nút quay lại (mặc định về cây). */
+  backHref?: string
   /** Tiêu đề font thường thay cho thư pháp (/gioi-thieu: người duyệt Google OAuth phải đọc khớp tên app). */
   plainTitle?: boolean
   /** Khối số liệu dưới câu dẫn (vd /dieu-uoc: số điều ước đang treo + chờ duyệt). */
@@ -216,17 +221,20 @@ export default function PageShell({
   useLanternTouch(scrollRef)
   return (
     <div className="pg">
+      <AuthBridge />
       <PageSky theme={skyTheme} />
       <div className="pg-scroll" ref={scrollRef}>
         <header className="pg-hero">
           <div className="pg-wrap">
             {/* Nút về cây CÙNG DÒNG tiêu đề, căn giữa theo dòng tiêu đề (header thấp, dễ bấm back). */}
             <div className="pg-hero-row">
-              <Link href="/" className="pg-back" aria-label={backLabel} title={backLabel}>
+              <Link href={backHref} className="pg-back" aria-label={backLabel} title={backLabel}>
                 <Icon name="back" size={20} />
               </Link>
               {aside}
               <h1 className={plainTitle ? 'plain' : undefined}>{title}</h1>
+              {/* chuông thông báo (chỉ hiện khi đã đăng nhập) */}
+              <NotificationBell variant="page" />
             </div>
             {(lead || stats || clock) && (
               <div className="pg-hero-sub">

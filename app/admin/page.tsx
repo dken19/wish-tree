@@ -11,6 +11,7 @@ import ReportsPanel from './ReportsPanel'
 import WishPhoto from '@/components/ui/WishPhoto'
 import FunnyCollectionsPanel from './FunnyCollectionsPanel'
 import UsersPanel from './UsersPanel'
+import ForumPanel from './ForumPanel'
 
 type Status = 'pending' | 'approved' | 'rejected' | 'funny' | 'all'
 type Action = 'approve' | 'reject' | 'pending' | 'funny'
@@ -78,8 +79,9 @@ export default function AdminPage() {
   const [tab, setTab] = useState<Status>('pending')
   const [showReports, setShowReports] = useState(false)
   const [showUsers, setShowUsers] = useState(false)
+  const [showForum, setShowForum] = useState(false)
   // đang xem bảng phụ (báo cáo / người dùng) thay cho danh sách điều ước
-  const side = showReports || showUsers
+  const side = showReports || showUsers || showForum
   const [page, setPage] = useState(1)
   const [data, setData] = useState<Resp | null>(null)
   const [loading, setLoading] = useState(false)
@@ -210,6 +212,7 @@ export default function AdminPage() {
             onClick={() => {
               setShowReports(false)
               setShowUsers(false)
+              setShowForum(false)
               setTab(t.key)
               setPage(1)
             }}
@@ -223,6 +226,7 @@ export default function AdminPage() {
           aria-pressed={showReports}
           onClick={() => {
             setShowUsers(false)
+            setShowForum(false)
             setShowReports(true)
           }}
         >
@@ -234,11 +238,24 @@ export default function AdminPage() {
           aria-pressed={showUsers}
           onClick={() => {
             setShowReports(false)
+            setShowForum(false)
             setShowUsers(true)
           }}
         >
           <Icon name="users" size={15} />
           Người dùng
+        </button>
+        <button
+          className="pg-chip"
+          aria-pressed={showForum}
+          onClick={() => {
+            setShowReports(false)
+            setShowUsers(false)
+            setShowForum(true)
+          }}
+        >
+          <Icon name="chat" size={15} />
+          Tâm sự
         </button>
         <button className="pg-chip" onClick={load} disabled={loading}>
           <Icon name="refresh" size={15} />
@@ -248,6 +265,7 @@ export default function AdminPage() {
 
       {showReports && <ReportsPanel call={call} />}
       {showUsers && <UsersPanel call={call} />}
+      {showForum && <ForumPanel call={call} />}
       {!side && (tab === 'funny' || picked.length > 0) && user && (
         <FunnyCollectionsPanel
           call={call}

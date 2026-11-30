@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
-import { REACTION_KEYS, isReactionKey, readCounts, type MyReactions } from '@/lib/reactions'
+import { REACTIONS, REACTION_KEYS, isReactionKey, readCounts, type MyReactions } from '@/lib/reactions'
 import { viewerFromRequest } from '@/lib/wishServer'
 
-import { isLiveStatus } from '@/lib/wishMeta'
+import { isLiveStatus, isShareKey, privateWishPath } from '@/lib/wishMeta'
+import { notify } from '@/lib/notify'
+import { bumpStat } from '@/lib/badgeServer'
 
 export const runtime = 'nodejs'
 
@@ -62,10 +64,27 @@ export async function POST(req: Request) {
       t.update(wishRef, { [`reactions.${kind}`]: FieldValue.increment(on ? 1 : -1) })
       const mine: MyReactions = {}
       for (const k of REACTION_KEYS) if (k === kind ? on : m.get(k) === true) mine[k] = true
-      return { counts, mine }
+      const key = w.get('shareKey')
+      const href = w.get('status') === 'private' && isShareKey(key) ? privateWishPath(key) : `/dieu-uoc/${w.get('no') ?? ''}`
+      return { counts, mine, on, first: !m.exists, owner: w.get('uid') as unknown, href, text: String(w.get('text') ?? '') }
     })
     if (!res) return deny(404, 'Điều ước không còn trên cây')
-    return NextResponse.json(res)
+    // nhiệm vụ "Trao Yêu Thương": mỗi điều ước tính 1 lần (lần đầu có doc reactions/{uid}), không tính ước của mình
+    if (res.on && res.first && res.owner !== viewer.uid) await bumpStat(db, viewer.uid, 'reactions')
+    // thông báo chủ ước (gộp: 1 thông báo / người thả / điều ước)
+    if (res.on && typeof res.owner === 'string' && res.owner && res.owner !== viewer.uid)
+      await notify(db, [
+        {
+          uid: res.owner,
+          type: 'wish-reaction',
+          actor: viewer.name,
+          href: res.href,
+          title: res.text,
+          text: REACTIONS.find((r) => r.key === kind)?.label ?? '',
+          key: `rx__${wishId}__${viewer.uid}`,
+        },
+      ])
+    return NextResponse.json({ counts: res.counts, mine: res.mine })
   } catch (e) {
     console.error('[reactions] failed', e)
     return deny(500, 'Chưa gửi được, thử lại nhé')

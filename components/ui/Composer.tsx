@@ -241,6 +241,17 @@ export default function Composer() {
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      {/* Lối sang Trải lòng: kể câu chuyện trước rồi mới ước (mang theo lời ước + chủ đề đang chọn) */}
+      <Link
+        className="cmp-story"
+        href={`/tam-su/viet?uoc=1&cd=${theme}${text.trim() ? `&loi=${encodeURIComponent(text.trim())}` : ''}`}
+        onClick={() => setOpen(false)}
+      >
+        <Icon name="chat" size={15} />
+        <span>
+          Nhiều điều muốn nói hơn một tờ giấy? <b>Kể câu chuyện trước rồi hãy ước</b>
+        </span>
+      </Link>
       {user && (
         <div className="img-pick">
           {img ? (

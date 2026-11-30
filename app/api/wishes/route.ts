@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { bumpStat } from '@/lib/badgeServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, getAdminAuth, isAdminConfigured } from '@/lib/firebase.admin'
 import { validateWish } from '@/lib/profanity'
@@ -145,6 +146,8 @@ export async function POST(req: Request) {
     if (image) await deleteStorageFile(image.path)
     throw e
   }
+  // nhiệm vụ "Người Gieo Ước" (chỉ người đăng nhập)
+  if (uid) await bumpStat(db, uid, 'wishes')
 
   return NextResponse.json({ ok: true, id: ref.id, no, status, ...(shareKey ? { privateUrl: privateWishPath(shareKey) } : {}) })
 }

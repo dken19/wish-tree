@@ -5,6 +5,7 @@ import { vnClock } from '@/lib/skyPhase'
 import { useCondition } from '@/store/useScene'
 import Icon, { type IconName } from './Icon'
 import AccountButton from './AccountButton'
+import NotificationBell from './NotificationBell'
 
 const WX_IC: Record<Condition, IconName> = { clear: 'sun', cloud: 'cloud', rain: 'rain', night: 'moon' }
 
@@ -33,6 +34,7 @@ export default function WeatherPanel() {
         <span className="wx-long">{WX_VI[cond].toLowerCase()}</span>
       </p>
       {/* nút hình người: đăng nhập / Điều ước của tôi / đăng xuất */}
+      <NotificationBell />
       <AccountButton />
     </div>
   )

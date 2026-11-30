@@ -5,7 +5,11 @@ import { validateComment } from '@/lib/profanity'
 import { rateLimit } from '@/lib/ratelimit'
 import { millis, viewerFromRequest } from '@/lib/wishServer'
 import { adminDisplayName } from '@/lib/adminAuth'
-import { isLiveStatus } from '@/lib/wishMeta'
+import { isLiveStatus, isShareKey, privateWishPath } from '@/lib/wishMeta'
+import { notify } from '@/lib/notify'
+import { bumpStat, readBadge } from '@/lib/badgeServer'
+import { isBadgeKey } from '@/lib/badges'
+import { isStickerKey } from '@/lib/stickers'
 
 export const runtime = 'nodejs'
 
@@ -31,6 +35,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     .map((d) => ({
       id: d.id,
       text: String(d.get('text') ?? ''),
+      sticker: isStickerKey(d.get('sticker')) ? d.get('sticker') : null,
+      badge: !d.get('staff') && isBadgeKey(d.get('badge')) ? d.get('badge') : null,
       // bình luận của admin: tên hiển thị lấy theo env lúc ĐỌC -> đổi tên là đổi cho mọi bình luận cũ
       author: d.get('staff') ? adminDisplayName() : String(d.get('author') ?? 'Người dùng'),
       photo: !d.get('staff') && d.get('photo') ? String(d.get('photo')) : null,
@@ -49,10 +55,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const viewer = await viewerFromRequest(req, true)
   if (!viewer) return deny(401, 'Đăng nhập để bình luận nhé')
 
-  const body = (await req.json().catch(() => ({}))) as { text?: unknown }
+  const body = (await req.json().catch(() => ({}))) as { text?: unknown; sticker?: unknown }
   const text = String(body.text ?? '').trim()
-  const v = validateComment(text)
-  if (!v.ok) return deny(400, v.reason)
+  // nhãn dán (lib/stickers): chỉ nhận key hợp lệ; có nhãn dán thì chữ được phép trống
+  const sticker = isStickerKey(body.sticker) ? body.sticker : null
+  if (!(sticker && !text)) {
+    const v = validateComment(text)
+    if (!v.ok) return deny(400, v.reason)
+  }
 
   if (!rateLimit(`comment:${viewer.uid}`, 10).ok)
     return deny(429, 'Bạn bình luận hơi nhanh, nghỉ chút rồi quay lại nhé.')
@@ -64,12 +74,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const db = getAdminDb()!
   const wishRef = db.collection('wishes').doc(id)
   const ref = wishRef.collection('comments').doc()
+  const badge = viewer.admin ? null : await readBadge(db, viewer.uid)
+  let owner: { uid: string; href: string; text: string } | null = null
   try {
     await db.runTransaction(async (t) => {
       const w = await t.get(wishRef)
       if (!w.exists || !isLiveStatus(w.get('status'))) throw new Error('not-found')
+      const ou = w.get('uid')
+      const key = w.get('shareKey')
+      const href =
+        w.get('status') === 'private' && isShareKey(key) ? privateWishPath(key) : `/dieu-uoc/${w.get('no') ?? ''}`
+      owner = typeof ou === 'string' && ou ? { uid: ou, href, text: String(w.get('text') ?? '') } : null
       t.set(ref, {
         text,
+        ...(sticker ? { sticker } : {}),
+        ...(badge ? { badge } : {}),
         uid: viewer.uid,
         author,
         ...(photo ? { photo } : {}),
@@ -83,8 +102,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   } catch {
     return deny(404, 'Không tìm thấy điều ước')
   }
+  const o = owner as { uid: string; href: string; text: string } | null
+  // nhiệm vụ "Người Gửi Lời Chúc": chỉ tính bình luận dưới ước của NGƯỜI KHÁC
+  if (!o || o.uid !== viewer.uid) await bumpStat(db, viewer.uid, 'comments')
+  if (o && o.uid !== viewer.uid)
+    await notify(db, [
+      { uid: o.uid, type: 'wish-comment', actor: author, href: o.href, title: o.text, text: text || 'đã gửi một nhãn dán' },
+    ])
   return NextResponse.json({
     ok: true,
-    item: { id: ref.id, text, author, photo, staff: viewer.admin, createdAt: Date.now(), mine: true },
+    item: { id: ref.id, text, sticker, badge, author, photo, staff: viewer.admin, createdAt: Date.now(), mine: true },
   })
 }

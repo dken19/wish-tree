@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { latestWishes } from "@/lib/agentContent";
+import { livePosts } from "@/lib/forumServer";
 
 const BASE_URL = "https://cayuocnguyen.io.vn";
 
@@ -10,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lastModified = new Date();
   // trang chi tiết của tối đa 500 điều ước mới nhất -> agent/crawler tìm thấy link chia sẻ
   const wishes = (await latestWishes(500)).filter((w) => w.no);
+  // bài Gốc Cây Tâm Sự (nội dung dài -> tìm kiếm tự nhiên)
+  const posts = (await livePosts()).slice(0, 500);
   return [
     {
       url: BASE_URL,
@@ -19,6 +22,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${BASE_URL}/dieu-uoc`,
+      lastModified,
+      changeFrequency: "daily",
+      priority: 0.8,
+    },
+    {
+      url: `${BASE_URL}/tam-su`,
       lastModified,
       changeFrequency: "daily",
       priority: 0.8,
@@ -59,6 +68,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.2,
     },
+    ...posts.map((p) => ({
+      url: `${BASE_URL}/tam-su/${p.no}`,
+      lastModified: new Date(p.lastActivityAt || p.createdAt || Date.now()),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
     ...wishes.map((w) => ({
       url: `${BASE_URL}/dieu-uoc/${w.no}`,
       lastModified: w.createdAt ? new Date(w.createdAt) : lastModified,

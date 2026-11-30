@@ -46,6 +46,7 @@ app/
   pages.css            # CSS các trang nội dung KHÔNG Canvas (PageShell): trời 4 mốc + đèn trời, biến --pg-* (đêm tối), VÉ cuống|thân (.tk), nút/chip/tìm (.pg-*), bình luận (.wt-*, dùng chung WishCard), kỹ năng (.sk-*), văn bản (.pg-prose), admin (.adm-*)
   admin/page.tsx       # client: quản trị trong PageShell — đăng nhập Google (email admin), chip Chờ/Đã duyệt/Đã bỏ/Tất cả + Bị báo cáo, mỗi điều ước là 1 VÉ (#số, giờ, dấu mộc trạng thái) có nút Duyệt/Bỏ/Đưa về chờ ngay trên vé, phân trang
   admin/UsersPanel.tsx # tab "Người dùng": tìm email/tên/uid, lọc Đã khoá, xem điều ước của người đó, Khoá/Mở khoá, Gỡ mọi điều ước đang treo
+  admin/ForumPanel.tsx # tab "Tâm sự": báo cáo bài/hồi âm + bài mới nhất (tên thật dù đăng ẩn danh) — Ẩn/Hiện lại/Bỏ qua
   admin/ReportsPanel.tsx # tab "Bị báo cáo": gộp báo cáo theo nội dung -> Gỡ/Ẩn hoặc Bỏ qua (hiện lại)
   ky-nang/
     page.tsx           # server: metadata + render <SkillsView/> (route /ky-nang, KHÔNG Canvas)
@@ -55,6 +56,7 @@ app/
   dieu-khoan/page.tsx  # Điều khoản sử dụng (tĩnh) — link Terms of service của consent screen
   tai-khoan/
     ProfileCard.tsx    # thẻ hồ sơ: ảnh đại diện (bấm đổi -> lib/imageResize thu nhỏ -> POST /api/me/profile) + Đổi tên (PATCH) + Dùng lại ảnh Google (DELETE) + Đăng xuất; xong gọi refreshAuthUser (token mới mang tên/ảnh mới)
+    BadgeQuests.tsx    # huy hiệu + nhiệm vụ (huân chương 52px, chưa mở = xám; tiến độ; ≤520px tiến độ + link xuống dòng) — /api/me/badges; DEMO có số mẫu
     page.tsx, AccountView.tsx # "Điều ước của tôi" (+ nút Công khai/Riêng tư + Chép link riêng tư mỗi ước) (PageShell, noindex): watchAuth -> chưa đăng nhập = nút Google; đã đăng nhập = số đã viết/đang cố gắng/đã đạt + chip lọc + VÉ mỗi điều ước (trạng thái duyệt + nút 2 nấc Đang cố gắng/Đã đạt được, đổi lạc quan) -> /api/me/wishes. Dev chưa có Firebase: dữ liệu mẫu (DEMO, mốc giờ cố định cho khớp hydrate)
   dieu-uoc/
     page.tsx           # server (ISR 5 phút): metadata + <Suspense fallback=12 điều ước mới nhất dựng sẵn ở server (HTML đọc được không cần JS)><WishesView/></Suspense> (route /dieu-uoc, KHÔNG Canvas)
@@ -63,6 +65,13 @@ app/
     [no]/WishDetail.tsx # client: tờ ước treo dây đung đưa; ước người đăng nhập = nền + giấy theo SKIN (lib/wishSkins, chữ thư pháp, Sparkles), ẩn danh = PageSky + giấy trắng + CTA đăng nhập; nút Sao chép link / Chia sẻ (navigator.share, mobile) / Facebook sharer; CHỦ NHÂN (xác nhận qua /api/me/wishes?id=) thấy bảng chọn giao diện + tiến độ; bình luận + báo cáo
     [no]/opengraph-image.tsx, twitter-image.tsx # ảnh chia sẻ RIÊNG mỗi điều ước 1200×630 — vẽ ở lib/wishOg, revalidate 300
     rieng/[key]/page.tsx (+ opengraph-image, twitter-image) # ước RIÊNG TƯ qua link bí mật (shareKey 22 ký tự, KHÔNG đoán được như #số): getWishByKey CHỈ trả khi status==='private' && !flagged (chờ duyệt/bị gỡ/báo cáo -> 404; đã về công khai -> redirect /dieu-uoc/<no>); noindex, robots chặn /dieu-uoc/rieng/, mô tả OG không chứa lời ước; dùng lại WishDetail (prop privateKey)
+  tam-su/              # GỐC CÂY TÂM SỰ (diễn đàn, KHÔNG Canvas, PageShell)
+    page.tsx           # server ISR 120s: metadata + fallback 15 bài mới (HTML cho Google) + <ForumView/>
+    ForumView.tsx      # client: Mọi người / Bài của tôi (nhãn "N mới"), chip chủ đề, Mới viết / Vừa có hồi âm, phân trang qua URL (?topic=&sort=&page=&view=cua-toi)
+    shared.tsx         # authed(), GoogleButton, PostTicket (vé bài), ForumReport (⚑), topicOf
+    viet/page.tsx, viet/ComposeView.tsx # viết bài (noindex): tiêu đề/chủ đề/thân + nháp localStorage + ẩn danh + WishLinker (gắn ước: không / chọn ước của tôi / viết ước mới)
+    [no]/page.tsx      # ISR 120s, metadata OG, JSON-LD DiscussionForumPosting
+    [no]/PostView.tsx  # bài + khối điều ước kèm theo + Ôm một cái + Chia sẻ + Gỡ bài (chủ) / Báo cáo; hồi âm (#hoi-am) có StickerBar + ẩn danh
   xam-xi/
     page.tsx, FunnyView.tsx # "Góc xàm xí": tab Từng tờ (status 'funny' + lời phê, ?page=) / Bộ sưu tập (?view=bo); KHÔNG hiện tên người viết
   api/
@@ -81,6 +90,16 @@ app/
     wishes/funny/route.ts # GET ?page=: tab Từng tờ = status=='funny' KHÔNG có funnyGroup (tờ trong bộ chỉ hiện ở Bộ sưu tập); đọc tối đa 1000 rồi lọc + phân trang trong bộ nhớ (Firestore không query "thiếu trường") -> {no,text,theme,note,createdAt}, KHÔNG author; cache CDN 60s
     (app/admin/FunnyCollectionsPanel.tsx: tab Xàm xí — gộp các tờ đã tích "Chọn vào bộ" thành bộ + danh sách bộ)
     admin/wishes/route.ts # GET ?status=&page= (list + counts, có tab funny) / PATCH approve|reject|pending|funny (funny bắt buộc `note` ≤300 ký tự -> funnyNote; đổi sang trạng thái khác thì xoá funnyNote) — quyền qua lib/adminAuth
+    forum/route.ts     # GET danh sách bài (livePosts: đọc ≤800 theo createdAt rồi lọc bộ nhớ, memo 15s, CDN 15s) / POST viết bài (strict, wishId tuỳ chọn)
+    me/badges/route.ts # GET {stats, pioneer, pioneerNo, pioneersLeft} — trang cá nhân
+    forum/count/route.ts # GET {count, pioneersLeft} bài đang hiện (count() aggregation, CDN + memo 60s) — số cạnh mục Trải lòng ở menu
+    forum/[id]/route.ts # DELETE: chủ bài tự gỡ (status deleted)
+    forum/[id]/replies/route.ts # GET hồi âm + hugged/mine / POST hồi âm (chữ và/hoặc sticker, anon) -> replyCount + lastActivityAt + thông báo
+    forum/[id]/hug/route.ts # POST bật/tắt ôm (transaction) + thông báo chủ bài
+    forum/mine/route.ts # GET bài của mình (where uid==)
+    forum/reports/route.ts # POST báo cáo bài/hồi âm -> forumReports, đủ 3 tự ẩn
+    admin/forum/route.ts # GET ?view=reported|recent / PATCH {postId, replyId?, action hide|show|dismiss} — checkAdmin
+    notifications/route.ts # GET thông báo của mình (where uid==, sort bộ nhớ, ≤60) / PATCH {id?} đánh dấu đã đọc
     presence/route.ts  # POST: heartbeat|leave phòng Rừng Trúc -> ghi `sessions` (Admin SDK)
 components/
   HomeClient.tsx       # 'use client'; dynamic import Canvas + lớp UI overlay
@@ -106,7 +125,7 @@ components/
     WishPapers.tsx     # điều ước đã duyệt (InstancedMesh) — CLICK đọc; dây nối cành
     CalligraphyDesk.tsx# bàn thư pháp 3D; onClick -> mở composer; có hào quang
     TreeLantern.tsx    # ĐÈN ĐÁ đứng kiểu sân chùa (bệ, trụ, hộp đèn giấy dó, mái cong; ~1,6m) cạnh gốc cây = nguồn sáng THỨ 2 (pointLight ấm, KHÔNG đổ bóng, distance 10): mạnh về đêm (9), mưa/mây vừa, nắng chỉ hắt nhẹ; lập loè nhẹ
-    Monastery.tsx      # ĐỀN 3 tầng cầu kỳ trên đỉnh núi xa (peakCenter, quay về tâm): bệ đá+bậc, cột son, mái đầu đao, cửa/đèn lồng PHÁT SÁNG + hạt sáng nhẹ (KHÔNG còn cột sáng/hào quang); sprite vô hình cỡ cố định làm vùng chạm từ xa -> setRoomOpen(true)
+    Monastery.tsx      # ĐỀN 3 tầng cầu kỳ trên đỉnh núi xa (peakCenter, quay về tâm): bệ đá+bậc, cột son, mái đầu đao, cửa/đèn lồng PHÁT SÁNG + hạt sáng nhẹ — CHỈ TRANG TRÍ (đã bỏ onClick + vùng chạm vào phòng Rừng Trúc)
     FocusRoom.tsx      # PHÒNG RỪNG TRÚC: RoomCamera NGƯỜI DÙNG tự xoay/zoom (orbit thủ công, KHÔNG auto, mobile nới FOV) + fog/đèn riêng + ghìm exposure≤0.9 (đỡ loá) + nền (RoomFloor, fallback sỏi canvas) + sỏi 3D (đổ bóng) + TIA NẮNG xuyên ngọn (cone additive, dịu) + sương + Backdrop (cylinder phông NÚI ĐỒI nhiều lớp, MeshBasic fog/tonemap=off — thay nền trắng); gate active
     Player.tsx         # PlayerController: nhân vật của mình ĐI LẠI (WASD/mũi tên theo hướng camera, hoặc CHẠM ĐẤT -> walkTo), va chạm tròn + lách vật cản (lib/roomMap), đứng yên tại ghế -> ngồi thiền; tới bàn thờ -> setShrineOpen; cập nhật store.nearShrine. Trạng thái ở `player` (lib/runtime, KHÔNG re-render). RoomCamera bám theo nhân vật, tap ngắn (<350ms, <8px) = đi tới + vòng sáng TapMarker
     Shrine.tsx         # BÀN THỜ đá (tượng ngồi trên toà sen, hào quang, bàn hương + 3 nén nhang, 2 đèn đá) ở SHRINE_POS; khói nhang phụt theo bowNonce, chùm hạt vàng khi được chúc phúc; bấm tượng -> walkTo('shrine')
@@ -136,8 +155,14 @@ components/
     PageShell.tsx      # khung chung trang KHÔNG Canvas: PageSky (4 lớp trời + sao + CẢNH NHIỀU LỚP SVG .pg-land far/mid/near = núi xa có chùa / đồi + sương / rặng thông, màu theo mốc giờ --ls-*, parallax theo chuột --px/--py VÀ theo cuộn --sy (lớp gần trồi nhanh hơn, trăng/mặt trời .pg-orb lặn xuống) + đèn trời .ld-lantern nằm giữa đồi và rặng thông) + hero THẤP (nút tròn về cây CÙNG DÒNG tiêu đề thư pháp/plainTitle; dưới là lead, stats, giờ HN — prop `clock={false}` để tắt) + tờ nội dung (giãn hết chiều cao; TRONG SUỐT HOÀN TOÀN, không mép, không lớp phủ -> header + thân chung nền trời đèn lồng rõ nét; chữ nằm thẳng trên trời (.pg-tools/.pg-count/.pg-status/.sk-blurb) dùng màu --pg-hero-* + bóng mảnh, chip có nền giấy hơi trong, khối chữ dài (.pg-prose, .adm-user, .acc-login) đặt trên "tờ giấy" 90%); `skyTheme` (= PageSky `theme`) đổi màu + dáng đèn theo chủ đề (tim cho Tình yêu, sao cho Ước mơ, tròn cho Gia đình/Tình bạn/Tâm sự; CSS `.pg-sky[data-theme]`), dùng ở /dieu-uoc (chủ đề đang lọc) và /dieu-uoc/[no] (chủ đề của ước); data-sky cập nhật mỗi phút qua ref; CHẠM ĐÈN TRỜI (useLanternTouch: đèn sáng bừng + vút lên, chuột thì trời parallax --px/--py)
     SeDuyenCard.tsx    # thẻ CTA ở tab Tình yêu /dieu-uoc: 2 tờ ước nối chỉ đỏ thắt tim (SVG + CSS .sd-*), link ra trang Se duyên = web Mai Mối (mai-moi.online, tab mới)
     Icon.tsx           # icon nét SVG inline (currentColor) — THAY emoji làm icon ở mọi nơi
-    Composer.tsx       # bảng viết: chọn theme + nhập text -> POST /api/wishes; chưa đăng nhập: CTA ít chữ (1 dòng + 3 nhãn icon + nút "Tiếp tục với Google" có vệt sáng quét CSS) và nút gửi đổi thành "Gửi ẩn danh"
-    NavDock.tsx        # MENU dock tròn góc dưới-phải (icon SVG): xòe các mục (có "Điều ước của tôi" -> /tai-khoan) (Cây/Viết/Phòng ôn bài qua store; Kỹ năng sống -> router.push('/ky-nang')); ẩn khi roomOpen/composerOpen
+    Composer.tsx       # bảng viết (+ link "Kể câu chuyện trước rồi hãy ước" sang /tam-su/viet mang theo lời ước + chủ đề): chọn theme + nhập text -> POST /api/wishes; chưa đăng nhập: CTA ít chữ (1 dòng + 3 nhãn icon + nút "Tiếp tục với Google" có vệt sáng quét CSS) và nút gửi đổi thành "Gửi ẩn danh"
+    NavDock.tsx        # MENU dock góc dưới-phải (nút cuộn giấy có icon 3 gạch + chữ MENU): Cây/Viết (store) · Trải lòng (+ số bài, tải khi mở menu) · Tất cả ước · Điều ước của tôi · Góc xàm xí (route); ẩn khi roomOpen/composerOpen
+    NotificationBell.tsx # CHUÔNG thông báo (variant home/page): số chưa đọc, bảng thả xuống, poll 2 phút khi tab hiện
+    Badge.tsx          # viên huy hiệu cạnh tên (huân chương mini + tên, màu theo loại; `big` cho trang cá nhân)
+    BadgeArt.tsx       # HÌNH huy hiệu: huân chương SVG vẽ tay (ruy băng + đĩa gradient + vành vàng + biểu tượng riêng mỗi loại); `locked` = xám mờ (KHÔNG icon khoá)
+    RichText.tsx       # hiển thị bài Trải lòng có định dạng: Markdown tối giản (**đậm**, *nghiêng*, ==tô sáng==, "> " trích dẫn, "- " danh sách) -> phần tử React, KHÔNG dangerouslySetInnerHTML
+    FormatBar.tsx      # thanh định dạng trên textarea viết bài (bọc ký hiệu quanh vùng chọn, Ctrl/⌘+B/I) + nút Xem trước ở ComposeView
+    Sticker.tsx        # Sticker (1 nhãn dán) + StickerBar (Nhãn dán / Biểu cảm) cho ô bình luận
     FocusHUD.tsx       # overlay phòng (tông mực trúc + nhấn vàng đèn): MẶC ĐỊNH THU GỌN (thanh mini: online + giờ Pomodoro + Rời phòng) — bấm mở bảng: số FLIP lớn = đếm ngược Pomodoro (màu theo phase), giờ Hà Nội 1 dòng nhỏ (ref), chọn 25/50 phút, Bắt đầu/Đặt lại, tên + Rời phòng; nút "Ra bàn thờ xin lời chúc" (walkTo shrine) + "Về chỗ ngồi"; mini bar có icon đèn khi được chúc phúc; ẩn khi shrineOpen; số online = sessions + bots
     ShrineHUD.tsx      # bảng BÀN THỜ (bottom sheet cùng tông FocusHUD): vái 3 lần (bowNonce + chuông WebAudio, 3 nén nhang sáng dần) -> rút 1 lời chúc/NGÀY giờ VN (lib/blessings, localStorage) + buff 60 phút; nút nổi "Vái tượng" khi nearShrine; toast hướng dẫn đi lại lần đầu
     LacBird.tsx        # <img> chim Lạc (public/chim-lac.jpg) + mix-blend-mode
@@ -165,6 +190,12 @@ lib/
   runtime.ts           # windRef {current,target} + pointer {moved,dragging} + player (vị trí/hướng/ngồi/đích/phím/người khác) + walkTo() — chia sẻ KHÔNG re-render
   roomMap.ts           # BỐ CỤC map phòng Rừng Trúc (tất định): SHRINE_POS/FACE/STAND, POND, BAMBOO_CLUSTERS (né sân/bàn thờ/ao), vật cản tròn, resolveMove (đẩy khỏi vật cản + giới hạn WALK_R 22), steer (lách)
   blessings.ts         # 24 lời chúc (ấm áp, không phán vận hạn), BOWS_NEEDED=3, BUFF_MINUTES=60, vnDayKey, load/save/draw (localStorage 'wish-tree:blessing')
+  forum.ts             # client+server: FORUM_NAME/PATH, TOPICS, giới hạn, validatePost/Reply, type ForumPost/Reply/LinkedWish, loadSeen/markSeen, DRAFT_KEY
+  forumServer.ts       # server-only: publicPost/publicReply (KHÔNG uid; ẩn danh không tên/ảnh), livePosts (memo 15s), getPostByNo (+ đọc lại ước kèm theo), revalidatePost
+  badges.ts            # client+server: BADGES (6 huy hiệu + nhiệm vụ), PIONEER_LIMIT, BADGE_ORDER, readStats, questProgress, bestBadge
+  badgeServer.ts       # server-only: badgeRef, readBadge (huy hiệu hiện cạnh tên), bumpStat (+1 bộ đếm, không ném lỗi)
+  notify.ts            # server-only: notify(db, items) ghi `notifications` (batch, id cố định để gộp), không ném lỗi
+  stickers.ts          # STICKERS (8 nhãn dán) + isStickerKey + QUICK_EMOJI
   funnyCollections.ts  # "bộ xàm xí": hằng số giới hạn + loadCollections (getAll điều ước, lọc status funny, không author)
   wishes.ts            # type Wish (+no, commentCount), SEED_WISHES (no 1..8), subscribeApproved() (onSnapshot, sort client)
   agentContent.ts      # server-only: MỘT nguồn nội dung cho AI agent — llmsTxt/llmsFullTxt/pageMarkdown/notFoundMarkdown/latestWishes (cũng dùng cho HTML dựng sẵn ở /dieu-uoc + sitemap). ĐỔI TÍNH NĂNG -> SỬA FILE NÀY
@@ -195,12 +226,33 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 ## 4. Luồng dữ liệu
 
 ### Điều hướng (menu dock)
-`NavDock` (góc dưới-phải) là **trung tâm chuyển cảnh**: nút mở là **cuộn giấy bí kíp** (dựng thuần CSS — thân giấy + 2 trục gỗ + triện đỏ chữ thư pháp "Bí" + quầng sáng vàng, KHÔNG ảnh ngoài; KHÔNG dùng chữ Hán), bấm để mở (`navOpen`), chọn 1 trong 5 mục:
+`NavDock` (góc dưới-phải): nút mở vẫn dáng **cuộn giấy** (CSS thuần) nhưng nội dung là **icon 3 gạch + chữ "MENU"** (trước là chữ thư pháp "Bí" — người dùng không nhận ra là menu). Các mục:
 - **Cây ước nguyện** → `roomOpen=false`, đóng composer/wish (đổi state).
 - **Viết điều ước** → `composerOpen=true` (giống bấm bàn thư pháp).
-- **Phòng ôn bài** → `roomOpen=true` (giống bấm thiền viện); lúc này NavDock tự ẩn (FocusHUD trượt lên thay).
-- **Kỹ năng sống** → `router.push('/ky-nang')` (đổi **route** thật).
-- **Tất cả ước nguyện** → `router.push('/dieu-uoc')` (đổi **route** thật — trang danh sách phân trang, KHÔNG Canvas). Trang `/ky-nang` (`SkillsView`) là trang tĩnh đọc `lib/skills`, **không mount Canvas** → rời cảnh 3D khi đọc để tiết kiệm pin; bấm "← Về cây ước nguyện" để quay lại (Canvas dựng lại từ loader). 3 mục đầu vẫn giữ nguyên 1 Canvas (chỉ đổi state). **Ảnh kỹ năng** hotlink trực tiếp từ `upload.wikimedia.org` (Wikimedia Commons — ad-free, ổn định) bằng thẻ `<img>` thường (KHÔNG `next/image` → khỏi cấu hình `remotePatterns`); `onError` ẩn ảnh để không vỡ layout. Mọi URL ảnh + nguồn đã verify trả 200 trước khi đưa vào `lib/skills.ts`.
+- **Trải lòng** (số bài cạnh tên, `GET /api/forum/count` count() + CDN 60s, chỉ tải khi mở menu lần đầu) → `router.push('/tam-su')` (diễn đàn Gốc Cây Tâm Sự, xem mục riêng).
+- **Tất cả ước nguyện** (`/dieu-uoc`) · **Điều ước của tôi** (`/tai-khoan`) · **Góc xàm xí** (`/xam-xi`) — route thật, KHÔNG Canvas.
+- **ĐÃ BỎ khỏi menu (11/2026):** Phòng ôn bài + Kỹ năng sống. Thiền viện trên núi vẫn vẽ nhưng **KHÔNG còn bấm được** (`Monastery` bỏ onClick/vùng chạm). Code phòng Rừng Trúc (`FocusRoom`, `FocusHUD`, `PresenceBridge`…) và route `/ky-nang` vẫn giữ (không còn lối vào từ UI; `/ky-nang` vẫn trong sitemap cho SEO). Muốn mở lại: thêm mục vào `ITEMS` của NavDock + trả onClick cho Monastery.
+
+### Gốc Cây Tâm Sự (diễn đàn `/tam-su`)
+- **Đọc** (ai cũng được): `/tam-su` (server dựng sẵn 15 bài mới nhất làm fallback cho Google; client `ForumView` gọi `GET /api/forum?topic=&sort=new|hot&page=`) · `/tam-su/<no>` ISR 120s + JSON-LD `DiscussionForumPosting` + bản Markdown cho agent.
+- **Viết** (`/tam-su/viet`, chỉ người đăng nhập, `verifyIdToken` strict): tiêu đề 6–120, thân 30–6000 ký tự, 7 chủ đề (`lib/forum` TOPICS), tuỳ chọn **ẩn danh** (vẫn lưu uid, chỉ không trả tên/ảnh), **nháp tự lưu localStorage** (`DRAFT_KEY`). Đăng ngay (không hàng chờ) — lọc từ + rate-limit 3 bài/30 phút; số `#N` từ `meta/counters.postNo`.
+- **Kể chuyện trước rồi ước**: khung viết điều ước (`Composer`) có link `.cmp-story` → `/tam-su/viet?uoc=1&cd=<chủ đề>&loi=<lời ước>`; ComposeView GHI các tham số này vào nháp localStorage (bật "Viết ước mới") TRƯỚC khi nạp nháp rồi xoá query — đừng setState trực tiếp từ query (StrictMode chạy effect 2 lần, lần 2 mất query sẽ bị nháp cũ đè).
+- **Gắn điều ước (tuỳ chọn)**: chọn từ ước CÔNG KHAI của mình (`/api/me/wishes`) hoặc viết ước mới (client POST `/api/wishes` trước, rồi gửi `wishId` kèm bài; đăng bài lỗi thì lần sau dùng lại tờ ước vừa treo). Server chỉ nhận ước có `uid` = người viết và `status==approved`; lưu `wishId` + `wishNo`. Trang bài đọc lại ước lúc dựng — ước không còn công khai thì ẩn khối "Và rồi, mình ước". Bài ẩn danh + gắn ước → cảnh báo có thể lộ danh tính.
+- **Hồi âm** `replies` (+ nhãn dán, ẩn danh tuỳ chọn, nhãn "Chủ bài" khi người viết bài trả lời) · **Ôm một cái** `hugs/{uid}` + `hugCount` · **Báo cáo** `/api/forum/reports` (đủ 3 → bài `hidden`/hồi âm ẩn) · chủ bài tự **Gỡ** (`DELETE /api/forum/[id]` → `status:deleted`) · admin tab **Tâm sự** (`/api/admin/forum`: bị báo cáo / bài mới, Ẩn / Hiện lại / Bỏ qua).
+- **"Bài của tôi"** (`/tam-su?view=cua-toi`, `/api/forum/mine`): so `replyCount` với số đã xem (`markSeen`, localStorage) → nhãn "N mới" trên vé.
+
+### Thông báo (chuông)
+`NotificationBell` (cạnh nút tài khoản ở trang chủ + góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). Client poll `GET /api/notifications` khi mở trang + mỗi 2 phút lúc tab hiện; `PATCH {id?}` đánh dấu đã đọc. KHÔNG realtime (đỡ đọc Firestore), KHÔNG push/email.
+
+### Huy hiệu + nhiệm vụ (`lib/badges`, `lib/badgeServer`)
+- `badges/{uid}` = `{ 'mo-loi'?: ts, pioneerNo?, stats: { comments, replies, reactions, hugs, posts, wishes } }`.
+- **Người Mở Lời**: `PIONEER_LIMIT`=50 tài khoản ĐẦU TIÊN đăng bài Trải lòng (cấp trong transaction POST /api/forum, đếm `meta/counters.pioneers`; admin không nhận). Đăng xong `?huy-hieu=1` → lời chúc mừng ở trang bài.
+- **Nhiệm vụ** (suy ra từ stats, không lưu riêng): Tri Kỷ (hồi âm 10 bài người khác), Người Kể Chuyện (5 bài), Người Gửi Lời Chúc (bình luận 10 ước người khác), Trao Yêu Thương (30 cảm xúc/ôm — mỗi ước/bài tính 1 lần: reactions tính khi doc `reactions/{uid}` mới tạo; ôm bỏ = giữ doc `on:false` chứ KHÔNG xoá để ôm lại không tính thêm), Người Gieo Ước (5 ước khi đăng nhập). `bumpStat` bắn-rồi-quên sau mỗi hành động.
+- **Hiện cạnh tên**: `bestBadge` = cái đầu tiên đã mở theo `BADGE_ORDER`; `readBadge` lúc GHI rồi chép `badge` lên bài/hồi âm/bình luận (bình luận cũ giữ huy hiệu lúc viết). Không hiện cho nội dung ẩn danh / người giữ cây.
+- **Hiển thị**: `components/ui/Badge` (màu theo loại) ở vé bài, trang bài, hồi âm, bình luận điều ước; trang cá nhân `/tai-khoan` có `BadgeQuests` (huy hiệu đang hiện + danh sách nhiệm vụ có thanh tiến độ + link đi làm) qua `GET /api/me/badges`. CTA đầu `/tam-su` (`WriteCta`) mời "Hãy là người mở lời" + thanh suất còn lại (`/api/forum/count` → `pioneersLeft`).
+
+### Nhãn dán + biểu cảm trong bình luận
+`lib/stickers` (8 nhãn dán vẽ bằng ReactionIcon/Icon + chữ thư pháp, `components/ui/Sticker`) dùng ở `WishThread` và hồi âm diễn đàn. Doc chỉ lưu `sticker: <key>` (server chỉ nhận key hợp lệ); có nhãn dán thì chữ được trống. "Biểu cảm" chèn emoji vào CHỮ (là nội dung người dùng, không phải icon giao diện). **GIF chưa có** — cần khoá API GIPHY/Tenor.
 
 ### Điều ước (chính)
 1. **Đọc**: `DataBridge` gọi `subscribeApproved()` (lib/wishes) → `onSnapshot` Firestore `wishes` where `status=='approved'` → `useScene.setWishes`. `WishPapers` đọc `wishes` từ store, render InstancedMesh, vị trí **tất định** theo `anchorFor(id, theme)` (lib/tree, PRNG seed theo id → không nhảy giữa các lần load). Mỗi `theme` = một "zone" (ngọn cành). Dây nối từ ngọn cành (`tipFor`) xuống tờ giấy.
@@ -292,6 +344,25 @@ Chưa cấu hình Firebase: `getDb()` null → `subscribeSessions` trả về 1 
 `comments`, `reports`, `meta` KHÔNG có rule → client không đọc/ghi được (mọi thứ qua API + Admin SDK).
 Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'`; `write:false` (mọi ghi qua Admin SDK). Query realtime của cây **không orderBy** (tránh composite index) — sort theo `createdAt` ở client. **Ngoại lệ:** trang `/dieu-uoc` phân trang ở server (`/api/wishes/list`) DÙNG `orderBy('createdAt')` + `where` → cần composite index, khai báo ở `firestore.indexes.json` (xem Gotchas).
 
+### Firestore `forumPosts` (Gốc Cây Tâm Sự) + `forumReports` + `notifications`
+
+- `body` lưu CHỮ THUẦN có ký hiệu Markdown tối giản (xem `RichText`); trích đoạn/meta/JSON-LD dùng `stripFormat` (lib/forum).
+- `pinned: true` -> `pinFirst()` đưa lên đầu danh sách (sau lọc chủ đề + sắp xếp, trước chia trang); admin bật/tắt ở tab Tâm sự → "Bài mới nhất" (PATCH action pin/unpin).
+- Xem Trải lòng ở local khi CHƯA có khoá Admin: `npm run dev` đọc bài mẫu từ `.dev-preview/forum.json` (gitignore; mảng doc forumPosts dạng phẳng, `createdAt` ISO) qua `devPreviewPosts()` trong lib/forumServer — production luôn bỏ qua.
+- Bài #1 "Kể câu chuyện trước, rồi hãy ước" của Người giữ cây (`staff:true`, không uid, ghim) được ghi thẳng qua Firestore REST ngày 30/11/2026.
+```ts
+forumPosts/{id}: { no, title, body, topic: TopicKey, uid, author, photo?, anon: bool, staff?, pinned?, wishId?, wishNo?,
+  status: 'live'|'hidden'|'deleted', flagged?, replyCount, hugCount, reportCount, createdAt, lastActivityAt }
+forumPosts/{id}/replies/{id}: { text, sticker?, uid, author, photo?, anon, op, staff?, hidden, reportCount, createdAt }
+forumPosts/{id}/hugs/{uid}: { on: bool, createdAt }  // bỏ ôm = on:false (không xoá)
+forumReports/{uid__postId__replyId|post}: { type, postId, replyId, uid, reason, resolved, createdAt }
+badges/{uid}: { 'mo-loi'?: ts, pioneerNo?, stats: { comments, replies, reactions, hugs, posts, wishes } }
+notifications/{id}: { uid (người nhận), type, actor|null, href, title, text, read, createdAt }
+meta/counters.postNo, .pioneers  // số #N bài, số huy hiệu Người Mở Lời đã cấp
+wishes/{id}/comments/{id}.sticker?  // nhãn dán bình luận điều ước
+```
+Client không có rule đọc → mọi thứ qua API (Admin SDK).
+
 ### Firestore `sessions` (presence phòng Rừng Trúc)
 
 ```ts
@@ -317,6 +388,10 @@ Rules: `read: if true` (không chứa PII), `write: false` (ghi qua `/api/presen
 Vercel: import `.env.local` khi tạo project.
 
 ## 8. Gotchas (đọc trước khi sửa)
+- **Trang chủ ≤480px**: cột phải `.wx` (giờ / chuông / tài khoản) xếp DỌC + `.brand` có max-width chừa ~96px, tiêu đề nhỏ lại — thêm nút vào `.wx` thì kiểm lại tiêu đề không bị đè ở 390px.
+- **Diễn đàn/thông báo KHÔNG dùng composite index**: `livePosts` đọc ≤800 bài theo `createdAt` rồi lọc `status`/chủ đề trong bộ nhớ; `notifications`/`forum/mine` chỉ `where uid==` rồi sort bộ nhớ. Khi bài > ~800 hoặc thông báo/người > 60 thì thêm index (status,createdAt) / (uid,createdAt) và query thẳng. Memo `livePosts` là theo instance (15s) — instance khác có thể trễ ≤15s.
+- **Bài ẩn danh vẫn lưu `uid` + `author`** (để chủ quản lí, admin xử lý vi phạm); chỉ `publicPost`/`publicReply` giấu. Đừng trả thẳng doc ra client.
+- **PageShell tự mount `AuthBridge` + `NotificationBell`** — trang con không cần mount AuthBridge nữa (mount trùng vô hại).
 - **Nối lưới Ground ↔ FarLands**: Ground (vuông 150m) chỉ hiện tới r≈63 — ngoài `GROUND_FADE_R` đỉnh lưới tụt 10m xuống DƯỚI lưới xa; lưới xa ở mép trong hạ 0,3m để nằm dưới Ground (không z-fight) và màu mép về tông cỏ (`NEAR`). `farHeight` PHẢI dùng `terrainHeight(x, -z)` (lưới Ground lật trục z) nếu không mép nối lệch cao độ. StonePath chỉ chạy tới r=58.
 - **Thông/đá quanh đỉnh đặt ở r ≥ 22–24** vì camera giờ quỹ đạo ở r 8–19 ngang tầm cây — vật cao trong vòng đó sẽ che/đâm xuyên camera.
 - **FarLands dựng DẦN trên main thread** (tổng ~0,4s desktop / ~0,7s điện thoại, chia lát `BUDGET_MS`=6ms/khung, sau màn chờ). Tăng NR/NA hoặc số cây → núi hiện chậm hơn, không gây giật. Đừng chuyển về useMemo đồng bộ (chặn màn chờ). Núi xa KHÔNG có trong `SceneWarmup` nên shader của nó biên dịch lúc vành đầu hiện.

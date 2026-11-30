@@ -1,0 +1,260 @@
+'use client'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useScene } from '@/store/useScene'
+import PageShell from '@/components/ui/PageShell'
+import Icon from '@/components/ui/Icon'
+import { FORUM_NAME, FORUM_PATH, TOPICS, TOPIC_KEYS, isForumSort, isTopicKey, loadSeen, type ForumPostSummary } from '@/lib/forum'
+import { GoogleButton, PostTicket, authed } from './shared'
+import Badge from '@/components/ui/Badge'
+import { PIONEER_LIMIT } from '@/lib/forum'
+
+type Resp = { items: ForumPostSummary[]; page: number; total: number; totalPages: number }
+type Mine = ForumPostSummary & { hidden: boolean }
+
+function MyPosts() {
+  const user = useScene((s) => s.user)
+  const [items, setItems] = useState<Mine[] | null>(null)
+  const [err, setErr] = useState('')
+  const [seen, setSeen] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    if (!user) return
+    let alive = true
+    authed('/api/forum/mine')
+      .then(async (r) => ({ ok: r.ok, b: await r.json().catch(() => ({})) }))
+      .then(({ ok, b }) => {
+        if (!alive) return
+        if (!ok) return setErr(b.error ?? 'Không tải được bài của bạn')
+        setSeen(loadSeen())
+        setItems(b.items)
+      })
+      .catch(() => alive && setErr('Không tải được bài của bạn'))
+    return () => {
+      alive = false
+    }
+  }, [user])
+
+  if (!user)
+    return (
+      <div className="acc-login">
+        <p>Đăng nhập để xem bài bạn đã viết và những lời hồi âm mới.</p>
+        <GoogleButton />
+      </div>
+    )
+  if (err) return <p className="pg-status err">{err}</p>
+  if (!items) return <p className="pg-status">Đang tìm bài của bạn…</p>
+  if (!items.length)
+    return (
+      <div className="pg-status">
+        <p>Bạn chưa viết bài nào.</p>
+        <Link className="pg-btn primary" href={`${FORUM_PATH}/viet`}>
+          <Icon name="pen" size={16} />
+          Viết bài đầu tiên
+        </Link>
+      </div>
+    )
+  return (
+    <ol className="wl">
+      {items.map((p) => (
+        <PostTicket key={p.id} p={p} fresh={Math.max(0, p.replyCount - (seen[p.id] ?? 0))} />
+      ))}
+    </ol>
+  )
+}
+
+/** CTA mời viết bài: khi còn suất -> "Hãy là người mở lời" + huy hiệu + thanh suất; hết suất -> lời mời chung. */
+function WriteCta() {
+  const [left, setLeft] = useState<number | null>(null)
+  useEffect(() => {
+    let alive = true
+    fetch('/api/forum/count')
+      .then((r) => r.json())
+      .then((b) => alive && setLeft(typeof b.pioneersLeft === 'number' ? b.pioneersLeft : 0))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (left === null) return null
+  const pioneer = left > 0
+  return (
+    <section className={`fr-cta${pioneer ? ' pioneer' : ''}`} aria-label="Mời viết bài">
+      <div className="fr-cta-main">
+        <p className="fr-cta-k">{pioneer ? 'Hãy là người mở lời' : 'Có điều gì đang đè nặng?'}</p>
+        {pioneer ? (
+          <p className="fr-cta-t">
+            {PIONEER_LIMIT} người đầu tiên chia sẻ tâm sự sẽ nhận huy hiệu <Badge k="mo-loi" />, hiện cạnh tên bạn
+            mỗi khi bình luận, hồi âm, và trên trang cá nhân. Mãi mãi.
+          </p>
+        ) : (
+          <p className="fr-cta-t">Kể ra sẽ nhẹ lòng hơn. Có thể đăng ẩn danh, mọi người ở đây đều lắng nghe.</p>
+        )}
+        {pioneer && (
+          <div className="fr-cta-meter" aria-label={`Còn ${left} trên ${PIONEER_LIMIT} suất`}>
+            <span style={{ width: `${((PIONEER_LIMIT - left) / PIONEER_LIMIT) * 100}%` }} />
+            <i>
+              Còn <b>{left}</b>/{PIONEER_LIMIT} suất
+            </i>
+          </div>
+        )}
+      </div>
+      <Link className="pg-btn primary" href={`${FORUM_PATH}/viet`}>
+        <Icon name="pen" size={16} />
+        {pioneer ? 'Viết bài, nhận huy hiệu' : 'Trải lòng ngay'}
+      </Link>
+    </section>
+  )
+}
+
+function pageList(cur: number, total: number): number[] {
+  const out: number[] = []
+  for (let p = 1; p <= total; p++) {
+    if (p === 1 || p === total || Math.abs(p - cur) <= 1) out.push(p)
+    else if (out[out.length - 1] !== -1) out.push(-1)
+  }
+  return out
+}
+
+export default function ForumView() {
+  const router = useRouter()
+  const sp = useSearchParams()
+  const mine = sp.get('view') === 'cua-toi'
+  const topic = isTopicKey(sp.get('topic')) ? sp.get('topic')! : null
+  const sort = isForumSort(sp.get('sort')) ? sp.get('sort')! : 'new'
+  const page = Math.max(1, Number(sp.get('page')) || 1)
+  const [data, setData] = useState<Resp | null>(null)
+  const [err, setErr] = useState('')
+
+  const go = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(sp.toString())
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    if (!('page' in patch)) next.delete('page')
+    const qs = next.toString()
+    router.replace(qs ? `${FORUM_PATH}?${qs}` : FORUM_PATH, { scroll: false })
+  }
+
+  useEffect(() => {
+    if (mine) return
+    let alive = true
+    const qs = new URLSearchParams({ sort, page: String(page), ...(topic ? { topic } : {}) })
+    fetch(`/api/forum?${qs}`)
+      .then(async (r) => ({ ok: r.ok, b: await r.json().catch(() => ({})) }))
+      .then(({ ok, b }) => {
+        if (!alive) return
+        if (!ok) return setErr(b.error ?? 'Không tải được bài viết')
+        setErr('')
+        setData(b)
+      })
+      .catch(() => alive && setErr('Không tải được bài viết'))
+    return () => {
+      alive = false
+    }
+  }, [mine, topic, sort, page])
+
+  return (
+    <PageShell
+      title={FORUM_NAME}
+      clock={false}
+      lead="Ngồi xuống dưới gốc cây, kể điều bạn đang mang. Có thể đăng ẩn danh, mọi người sẽ lắng nghe."
+    >
+
+      <div className="fr-bar">
+        <div className="pg-chips" role="group" aria-label="Chế độ xem">
+          <button className="pg-chip" aria-pressed={!mine} onClick={() => go({ view: null })}>
+            Mọi người
+          </button>
+          <button className="pg-chip" aria-pressed={mine} onClick={() => go({ view: 'cua-toi' })}>
+            <Icon name="user" size={15} />
+            Bài của tôi
+          </button>
+        </div>
+        <Link className="pg-btn primary" href={`${FORUM_PATH}/viet`}>
+          <Icon name="pen" size={16} />
+          Viết bài
+        </Link>
+      </div>
+
+      {!mine && <WriteCta />}
+
+      {mine ? (
+        <MyPosts />
+      ) : (
+        <>
+          <div className="pg-chips" role="group" aria-label="Chủ đề">
+            <button className="pg-chip" aria-pressed={!topic} onClick={() => go({ topic: null })}>
+              Tất cả
+            </button>
+            {TOPIC_KEYS.map((k) => (
+              <button key={k} className="pg-chip" aria-pressed={topic === k} onClick={() => go({ topic: k })}>
+                <i className="pg-dot" style={{ background: TOPICS[k].color }} />
+                {TOPICS[k].label}
+              </button>
+            ))}
+          </div>
+          <div className="pg-tools">
+            <span className="pg-chips fr-sort" role="group" aria-label="Sắp xếp">
+              <button className="pg-chip" aria-pressed={sort === 'new'} onClick={() => go({ sort: null })}>
+                Mới viết
+              </button>
+              <button className="pg-chip" aria-pressed={sort === 'hot'} onClick={() => go({ sort: 'hot' })}>
+                Vừa có hồi âm
+              </button>
+            </span>
+            {data && <span className="pg-count">{data.total.toLocaleString('vi-VN')} bài</span>}
+          </div>
+
+          {err && <p className="pg-status err">{err}</p>}
+          {!data && !err && <p className="pg-status">Đang mở sổ tâm sự…</p>}
+          {data && data.items.length === 0 && (
+            <div className="pg-status">
+              {/* nút viết đã có ở thanh trên + khối CTA -> trạng thái trống chỉ cần 1 câu */}
+              <p>Chưa có bài nào{topic ? ' ở chủ đề này' : ''}. Bạn kể trước nhé?</p>
+            </div>
+          )}
+          {data && data.items.length > 0 && (
+            <ol className="wl">
+              {data.items.map((p) => (
+                <PostTicket key={p.id} p={p} />
+              ))}
+            </ol>
+          )}
+          {data && data.totalPages > 1 && (
+            <nav className="pg-pager" aria-label="Phân trang">
+              <button className="pg-btn" disabled={page <= 1} onClick={() => go({ page: String(page - 1) })}>
+                Trước
+              </button>
+              {pageList(page, data.totalPages).map((p, i) =>
+                p < 0 ? (
+                  <span key={`g${i}`} className="pg-gap">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    className="pg-btn num"
+                    aria-current={p === page ? 'page' : undefined}
+                    onClick={() => go({ page: String(p) })}
+                  >
+                    {p}
+                  </button>
+                )
+              )}
+              <button
+                className="pg-btn"
+                disabled={page >= data.totalPages}
+                onClick={() => go({ page: String(page + 1) })}
+              >
+                Sau
+              </button>
+            </nav>
+          )}
+        </>
+      )}
+    </PageShell>
+  )
+}

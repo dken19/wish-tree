@@ -34,7 +34,7 @@ const SITE_TITLE = "Cây Ước Nguyện";
 // Tiêu đề trang chủ giàu từ khoá (vẫn dùng SITE_TITLE cho thương hiệu/template)
 const HOME_TITLE = "Cây Ước Nguyện — viết & thả điều ước online trên cây 3D";
 const SITE_DESC =
-  "Viết điều ước và thả lên cây ước nguyện 3D — hiệu ứng gió và thời tiết Hà Nội. Gửi điều ước đầu năm, xem điều ước của mọi người và cùng ôn bài trong rừng trúc.";
+  "Viết điều ước và thả lên cây ước nguyện 3D — hiệu ứng gió và thời tiết Hà Nội. Gửi điều ước đầu năm, xem điều ước của mọi người và tâm sự ở Gốc Cây Tâm Sự.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -59,9 +59,9 @@ export const metadata: Metadata = {
     "cây 3D",
     "Hà Nội",
     "chim Lạc",
-    "ôn bài cùng nhau",
-    "phòng tự học online",
-    "pomodoro",
+    "tâm sự",
+    "diễn đàn tâm sự",
+    "tâm sự ẩn danh",
   ],
   authors: [{ name: SITE_TITLE }],
   alternates: {
@@ -156,7 +156,7 @@ export default function RootLayout({
           "Viết và treo điều ước lên cây 3D",
           "Trang riêng + link chia sẻ cho mỗi điều ước",
           "Đánh dấu điều ước Đang cố gắng / Đã đạt được",
-          "Phòng ôn bài online Rừng Trúc với Pomodoro",
+          "Diễn đàn Gốc Cây Tâm Sự: bài dài, ẩn danh, hồi âm, nhãn dán",
           "Kỹ năng sống cho học sinh",
         ],
         publisher: { "@id": ORG_ID },

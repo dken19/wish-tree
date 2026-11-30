@@ -1,9 +1,7 @@
 'use client'
 import { useMemo, useRef } from 'react'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { pointer } from '@/lib/runtime'
-import { useScene } from '@/store/useScene'
 import { peakCenter } from '@/lib/peaks'
 
 const TAU = Math.PI * 2
@@ -69,9 +67,8 @@ function Lantern({ x, z, glowRef }: { x: number; z: number; glowRef: (m: THREE.M
   )
 }
 
-// Ngôi đền/thiền viện cầu kỳ trên đỉnh núi xa. Bấm -> phòng Rừng Trúc.
+// Ngôi đền/thiền viện cầu kỳ trên đỉnh núi xa — CHỈ trang trí (đã tắt chạm vào phòng Rừng Trúc).
 export default function Monastery() {
-  const setRoomOpen = useScene((s) => s.setRoomOpen)
   const lanternL = useRef<THREE.Mesh>(null)
   const lanternR = useRef<THREE.Mesh>(null)
   const doorRef = useRef<THREE.MeshStandardMaterial>(null)
@@ -106,25 +103,10 @@ export default function Monastery() {
     if (moteRef.current) moteRef.current.rotation.y = t * 0.12
   })
 
-  const onClick = (e: ThreeEvent<MouseEvent>) => {
-    if (useScene.getState().roomOpen) return // cảnh cây đang ẩn: raycast vẫn trúng vật ẩn
-    if (pointer.moved > 7) return
-    e.stopPropagation()
-    setRoomOpen(true)
-  }
-  const hover = (v: boolean) => {
-    if (v && useScene.getState().roomOpen) return
-    if (typeof document !== 'undefined')
-      document.body.style.cursor = v ? 'pointer' : 'default'
-  }
-
   return (
     <group
       position={[peak.x, peak.apexY - 1.4, peak.z]}
       rotation-y={faceYaw}
-      onClick={onClick}
-      onPointerOver={() => hover(true)}
-      onPointerOut={() => hover(false)}
     >
       {/* ----- bệ đá + bậc thang ----- */}
       <mesh position-y={0.4} castShadow receiveShadow>
@@ -233,11 +215,6 @@ export default function Monastery() {
         />
       </points>
 
-      {/* VÙNG CHẠM VÔ HÌNH, cỡ cố định trên màn hình (sizeAttenuation off) -> ở xa vẫn bấm trúng đền.
-          (Đã bỏ cột sáng + quầng sáng trên chóp: trông như vệt lỗi giữa trời.) */}
-      <sprite position-y={6} scale={[0.14, 0.14, 1]} onClick={onClick}>
-        <spriteMaterial transparent opacity={0} depthWrite={false} sizeAttenuation={false} />
-      </sprite>
     </group>
   )
 }

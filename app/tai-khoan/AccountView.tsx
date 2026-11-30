@@ -11,6 +11,7 @@ import ReactionIcon from '@/components/ui/ReactionIcon'
 import { getIdToken, signInGoogle, watchAuth, type AuthUser } from '@/lib/auth'
 import { PROGRESS_LABEL, formatNo, splitWishTime, type WishImage, type WishProgress, type WishVisibility } from '@/lib/wishMeta'
 import ProfileCard from './ProfileCard'
+import BadgeQuests from './BadgeQuests'
 import WishPhoto from '@/components/ui/WishPhoto'
 
 type Item = {
@@ -252,6 +253,7 @@ export default function AccountView() {
       )}
 
       {user && <ProfileCard key={user.uid} user={user} demo={DEMO} onChange={setUser} />}
+      {user && <BadgeQuests key={`bq-${user.uid}`} demo={DEMO} />}
 
       {error && <p className="pg-status err">{error}</p>}
 

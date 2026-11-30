@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Khu vực không cần Google index
-      disallow: ["/admin", "/api/", "/tai-khoan", "/dieu-uoc/rieng/"],
+      disallow: ["/admin", "/api/", "/tai-khoan", "/dieu-uoc/rieng/", "/tam-su/viet"],
     },
     sitemap: `${BASE_URL}/sitemap.xml`,
     host: BASE_URL,

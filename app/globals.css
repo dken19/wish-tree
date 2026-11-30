@@ -1439,6 +1439,24 @@ canvas {
   font-weight: 600;
   color: var(--ink);
 }
+.nav-label b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* số bài cạnh mục "Trải lòng" */
+.nav-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #c8102e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .nav-label i {
   font-size: 11px;
   font-style: normal;
@@ -1557,18 +1575,19 @@ canvas {
 .navdock.open .nav-fab {
   transform: translateY(-1px) scale(1.03);
 }
-/* dấu triện đỏ: chữ thư pháp "Bí" — cuộn bí kíp */
+/* nội dung cuộn: icon 3 gạch + chữ "Menu" (trước là chữ "Bí" — người dùng không nhận ra là menu) */
 .nav-fab-ic {
-  font-family: var(--font-calli), "Dancing Script", cursive;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  color: #b81e33;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-.navdock.open .nav-fab-ic {
   display: grid;
   place-items: center;
+  gap: 1px;
+  color: #b81e33;
+  line-height: 1;
+}
+.nav-fab-ic small {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 /* quầng sáng vàng "sáng sáng tí" */
 @keyframes scrollglow {
@@ -2531,4 +2550,207 @@ canvas {
 .tk-body > .wfr-tre::after,
 .tk-body > .wfr-sen .wfr-lotus {
   display: none;
+}
+
+/* ---------- Chuông thông báo (components/ui/NotificationBell) — trang chủ (cạnh nút tài khoản) + PageShell ---------- */
+.ntf {
+  position: relative;
+}
+.ntf-page {
+  margin-left: auto;
+  flex: none;
+}
+.ntf-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--shadow);
+  color: #b5562a;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.ntf-btn:active {
+  transform: scale(0.94);
+}
+.ntf-page .ntf-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--pg-hero-ink);
+  background: color-mix(in srgb, var(--pg-hero-ink) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pg-hero-ink) 22%, transparent);
+  box-shadow: none;
+}
+.ntf-n {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e0243b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+.ntf-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(70vh, 480px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #fffaf2;
+  color: #2c2320;
+  box-shadow: 0 18px 40px -12px rgba(40, 25, 15, 0.45), 0 0 0 1px rgba(150, 120, 90, 0.18);
+  text-align: left;
+}
+.ntf-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  background: #fffaf2;
+  border-bottom: 1px solid rgba(150, 120, 90, 0.18);
+  font-size: 15px;
+}
+.ntf-all {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  background: none;
+  color: #c01730;
+  cursor: pointer;
+}
+.ntf-empty {
+  margin: 0;
+  padding: 16px 14px 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #6e6253;
+}
+.ntf-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.ntf-list button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 14px 10px 24px;
+  position: relative;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.ntf-list button:hover {
+  background: rgba(200, 16, 46, 0.05);
+}
+.ntf-list button.unread::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e0243b;
+}
+.ntf-line {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ntf-title {
+  font-size: 13px;
+  color: #6e6253;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntf-text {
+  font-size: 13px;
+  color: #3a2f2a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ntf-time {
+  font-size: 12px;
+  color: #8a7564;
+}
+:root[data-sky="night"] .ntf-panel,
+:root[data-sky="night"] .ntf-head {
+  background: #1a1f28;
+  color: #e8edf4;
+}
+:root[data-sky="night"] .ntf-title,
+:root[data-sky="night"] .ntf-empty,
+:root[data-sky="night"] .ntf-time {
+  color: #9aa7b5;
+}
+:root[data-sky="night"] .ntf-text {
+  color: #c3ccd8;
+}
+
+/* QA 390px: tiêu đề bị huy hiệu giờ đè. Màn hẹp: cột phải xếp DỌC (giờ / chuông / tài khoản)
+   -> chỉ chiếm ~90px; tiêu đề nhỏ lại + chừa chỗ cột phải. */
+@media (max-width: 480px) {
+  .wx {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .brand {
+    max-width: calc(100vw - 22px - 18px - 96px);
+  }
+  .brand h1 {
+    font-size: clamp(26px, 7.4vw, 34px);
+  }
+}
+
+/* Composer: lối sang Trải lòng "Kể câu chuyện trước rồi hãy ước" */
+.cmp-story {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 2px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px dashed rgba(192, 23, 48, 0.35);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6e5a4c;
+  text-decoration: none;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.cmp-story svg {
+  flex: none;
+  color: #c01730;
+}
+.cmp-story b {
+  color: #c01730;
+  font-weight: 600;
+}
+.cmp-story:hover {
+  background: rgba(192, 23, 48, 0.05);
+  border-color: rgba(192, 23, 48, 0.6);
 }

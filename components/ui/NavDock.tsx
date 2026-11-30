@@ -1,4 +1,5 @@
 'use client'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useScene } from '@/store/useScene'
 import Icon, { type IconName } from './Icon'
@@ -36,23 +37,12 @@ const ITEMS: Item[] = [
     },
   },
   {
-    key: 'room',
-    icon: 'book',
-    label: 'Phòng ôn bài',
-    hint: 'Học cùng nhau',
-    run: () => {
-      const s = useScene.getState()
-      s.setComposerOpen(false)
-      s.setRoomOpen(true)
-    },
-  },
-  {
-    key: 'skills',
-    icon: 'leaf',
-    label: 'Kỹ năng sống',
-    hint: 'Nấu ăn, trồng rau, chụp ảnh',
+    key: 'forum',
+    icon: 'chat',
+    label: 'Trải lòng',
+    hint: 'Viết bài dài, kể chuyện, được lắng nghe',
     run: (router) => {
-      router.push('/ky-nang')
+      router.push('/tam-su')
     },
   },
   {
@@ -90,6 +80,15 @@ export default function NavDock() {
   const setNavOpen = useScene((s) => s.setNavOpen)
   const roomOpen = useScene((s) => s.roomOpen)
   const composerOpen = useScene((s) => s.composerOpen)
+  // số bài ở Gốc Cây Tâm Sự: chỉ tải khi mở menu lần đầu (đỡ 1 request cho người không mở)
+  const [postCount, setPostCount] = useState<number | null>(null)
+  useEffect(() => {
+    if (!navOpen || postCount !== null) return
+    fetch('/api/forum/count')
+      .then((r) => r.json())
+      .then((b) => setPostCount(typeof b.count === 'number' ? b.count : 0))
+      .catch(() => {})
+  }, [navOpen, postCount])
 
   // Phòng ôn bài (FocusHUD) và bảng viết (Composer) đều là sheet trượt từ đáy
   // → ẩn dock cho gọn, tránh chồng nút.
@@ -120,7 +119,14 @@ export default function NavDock() {
             onClick={() => onPick(it)}
           >
             <span className="nav-label">
-              <b>{it.label}</b>
+              <b>
+                {it.label}
+                {it.key === 'forum' && postCount !== null && (
+                  <span className="nav-count" aria-label={`${postCount} bài viết`}>
+                    {postCount.toLocaleString('vi-VN')}
+                  </span>
+                )}
+              </b>
               <i>{it.hint}</i>
             </span>
             <span className="nav-ic">
@@ -143,11 +149,14 @@ export default function NavDock() {
 
       <button
         className="nav-fab"
-        aria-label={navOpen ? 'Đóng menu' : 'Mở cuộn bí kíp'}
+        aria-label={navOpen ? 'Đóng menu' : 'Mở menu'}
         aria-expanded={navOpen}
         onClick={() => setNavOpen(!navOpen)}
       >
-        <span className="nav-fab-ic">{navOpen ? <Icon name="x" size={22} /> : 'Bí'}</span>
+        <span className="nav-fab-ic">
+          <Icon name={navOpen ? 'x' : 'menu'} size={22} />
+          <small>{navOpen ? 'Đóng' : 'Menu'}</small>
+        </span>
       </button>
     </div>
   )

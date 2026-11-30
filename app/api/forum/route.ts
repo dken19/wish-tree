@@ -1,0 +1,119 @@
+import { NextResponse } from 'next/server'
+import { FieldValue } from 'firebase-admin/firestore'
+import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
+import { rateLimit } from '@/lib/ratelimit'
+import { counterRef, viewerFromRequest } from '@/lib/wishServer'
+import {
+  PAGE_SIZE,
+  PIONEER_LIMIT,
+  cleanBody,
+  cleanTitle,
+  isForumSort,
+  isTopicKey,
+  validatePost,
+} from '@/lib/forum'
+import { livePosts, pinFirst, postsCol, revalidatePost, summarize } from '@/lib/forumServer'
+import { badgeRef } from '@/lib/badgeServer'
+import { bestBadge, readStats } from '@/lib/badges'
+
+export const runtime = 'nodejs'
+
+function deny(status: number, error: string) {
+  return NextResponse.json({ error }, { status })
+}
+
+// GET ?page=&topic=&sort=new|hot — danh sách bài đang hiện (ai cũng đọc). hot = có phản hồi gần nhất.
+export async function GET(req: Request) {
+  const sp = new URL(req.url).searchParams
+  const topic = sp.get('topic')
+  const sort = isForumSort(sp.get('sort')) ? sp.get('sort') : 'new'
+  const page = Math.max(1, Number(sp.get('page')) || 1)
+
+  let items = await livePosts()
+  if (isTopicKey(topic)) items = items.filter((p) => p.topic === topic)
+  if (sort === 'hot') items = [...items].sort((a, b) => b.lastActivityAt - a.lastActivityAt)
+  items = pinFirst(items)
+  const total = items.length
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const slice = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(summarize)
+  return NextResponse.json(
+    { items: slice, page, total, totalPages },
+    { headers: { 'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60' } }
+  )
+}
+
+// POST { title, body, topic, anon, wishId? } — CHỈ người đăng nhập (strict), lọc từ, rate-limit theo uid.
+// Đăng ngay (giống điều ước của người đăng nhập); đủ 3 báo cáo thì tự ẩn chờ admin.
+export async function POST(req: Request) {
+  if (!isAdminConfigured) return deny(503, 'Máy chủ chưa cấu hình lưu trữ (Firebase Admin)')
+  const viewer = await viewerFromRequest(req, true)
+  if (!viewer) return deny(401, 'Đăng nhập để viết bài nhé')
+
+  const b = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const title = cleanTitle(b.title)
+  const body = cleanBody(b.body)
+  if (!isTopicKey(b.topic)) return deny(400, 'Chọn chủ đề cho bài nhé')
+  const v = validatePost(title, body)
+  if (!v.ok) return deny(400, v.reason)
+  const anon = b.anon === true && !viewer.admin
+
+  if (!rateLimit(`post:${viewer.uid}`, 3, 30 * 60 * 1000).ok)
+    return deny(429, 'Bạn vừa viết khá nhiều bài, nghỉ chút rồi quay lại nhé.')
+
+  const db = getAdminDb()!
+  // điều ước gắn kèm (tuỳ chọn): phải là ước CỦA CHÍNH người viết và đang công khai
+  let wishLink: { wishId: string; wishNo: number } | null = null
+  if (typeof b.wishId === 'string' && b.wishId) {
+    if (!/^[\w-]{1,64}$/.test(b.wishId)) return deny(400, 'bad request')
+    const w = await db.collection('wishes').doc(b.wishId).get()
+    if (!w.exists || w.get('uid') !== viewer.uid || w.get('status') !== 'approved' || typeof w.get('no') !== 'number')
+      return deny(400, 'Điều ước này không gắn được (chỉ ước công khai của bạn)')
+    wishLink = { wishId: w.id, wishNo: w.get('no') }
+  }
+  const ref = postsCol(db).doc()
+  let no = 0
+  let awarded = false
+  await db.runTransaction(async (t) => {
+    awarded = false
+    const [c, bd] = await Promise.all([t.get(counterRef(db)), t.get(badgeRef(db, viewer.uid))])
+    no = ((c.data()?.postNo as number | undefined) ?? 0) + 1
+    // "Người Mở Lời": PIONEER_LIMIT tài khoản đầu tiên đăng bài (đếm meta/counters.pioneers)
+    const pioneers = (c.data()?.pioneers as number | undefined) ?? 0
+    const has = bd.exists && Boolean(bd.get('mo-loi'))
+    if (!has && pioneers < PIONEER_LIMIT && !viewer.admin) awarded = true
+    // + bộ đếm nhiệm vụ "Người Kể Chuyện" (stats.posts) trong cùng transaction
+    t.set(
+      badgeRef(db, viewer.uid),
+      {
+        stats: { posts: FieldValue.increment(1) },
+        ...(awarded ? { 'mo-loi': FieldValue.serverTimestamp(), pioneerNo: pioneers + 1 } : {}),
+      },
+      { merge: true }
+    )
+    t.set(counterRef(db), { postNo: no, ...(awarded ? { pioneers: pioneers + 1 } : {}) }, { merge: true })
+    const stats = readStats(bd.get('stats'))
+    stats.posts += 1
+    const badge = viewer.admin ? null : bestBadge(stats, has || awarded)
+    t.set(ref, {
+      no,
+      title,
+      body,
+      topic: b.topic,
+      uid: viewer.uid,
+      author: viewer.name,
+      ...(viewer.photo ? { photo: viewer.photo } : {}),
+      anon,
+      ...(viewer.admin ? { staff: true } : {}),
+      ...(wishLink ?? {}),
+      ...(badge ? { badge } : {}),
+      status: 'live',
+      replyCount: 0,
+      hugCount: 0,
+      reportCount: 0,
+      createdAt: FieldValue.serverTimestamp(),
+      lastActivityAt: FieldValue.serverTimestamp(),
+    })
+  })
+  revalidatePost(no)
+  return NextResponse.json({ ok: true, id: ref.id, no, awarded })
+}
