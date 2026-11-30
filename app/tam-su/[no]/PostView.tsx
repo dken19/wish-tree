@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useScene } from '@/store/useScene'
 import PageShell from '@/components/ui/PageShell'
@@ -7,6 +7,7 @@ import Icon from '@/components/ui/Icon'
 import ReactionIcon from '@/components/ui/ReactionIcon'
 import { Sticker, StickerBar } from '@/components/ui/Sticker'
 import RichText from '@/components/ui/RichText'
+import Spinner from '@/components/ui/Spinner'
 import PhotoSlider from '@/components/ui/PhotoSlider'
 import Badge from '@/components/ui/Badge'
 import type { StickerKey } from '@/lib/stickers'
@@ -43,6 +44,10 @@ export default function PostView({ post }: { post: ForumPost }) {
   const [sticker, setSticker] = useState<StickerKey | null>(null)
   const [anon, setAnon] = useState(post.author === null)
   const [sending, setSending] = useState(false)
+  // khoá đồng bộ chống bấm 2 lần (state chỉ có hiệu lực sau lần render kế)
+  const sendLock = useRef(false)
+  const hugLock = useRef(false)
+  const [hugBusy, setHugBusy] = useState(false)
   const [formErr, setFormErr] = useState('')
   const [copied, setCopied] = useState(false)
   // ?huy-hieu=1: vừa đăng bài và nhận huy hiệu Người Mở Lời -> lời chúc mừng (đọc URL ở client, trang là ISR)
@@ -76,7 +81,9 @@ export default function PostView({ post }: { post: ForumPost }) {
   }, [post.id, post.hugCount, user?.uid])
 
   async function hug() {
-    if (!user) return
+    if (!user || hugLock.current) return
+    hugLock.current = true
+    setHugBusy(true)
     setHugged((v) => !v)
     setHugs((n) => n + (hugged ? -1 : 1))
     const r = await authed(`/api/forum/${post.id}/hug`, { method: 'POST' }).catch(() => null)
@@ -88,12 +95,16 @@ export default function PostView({ post }: { post: ForumPost }) {
       setHugged(hugged)
       setHugs((n) => n + (hugged ? 1 : -1))
     }
+    hugLock.current = false
+    setHugBusy(false)
   }
 
   async function send() {
     const t = text.trim()
     const v = sticker && !t ? { ok: true as const } : validateReply(t)
     if (!v.ok) return setFormErr(v.reason)
+    if (sendLock.current) return
+    sendLock.current = true
     setSending(true)
     setFormErr('')
     try {
@@ -111,6 +122,7 @@ export default function PostView({ post }: { post: ForumPost }) {
     } catch {
       setFormErr('Mất kết nối, thử lại nhé')
     } finally {
+      sendLock.current = false
       setSending(false)
     }
   }
@@ -178,7 +190,7 @@ export default function PostView({ post }: { post: ForumPost }) {
 
         <div className="fr-post-actions">
           {user ? (
-            <button className={`fr-hug${hugged ? ' on' : ''}`} onClick={hug} aria-pressed={hugged}>
+            <button className={`fr-hug${hugged ? ' on' : ''}`} onClick={hug} aria-pressed={hugged} aria-busy={hugBusy}>
               <ReactionIcon kind="heart" size={18} />
               {hugged ? 'Đã ôm' : 'Ôm một cái'}
               <b>{hugs}</b>
@@ -248,7 +260,8 @@ export default function PostView({ post }: { post: ForumPost }) {
                 <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} />
                 <span>Ẩn danh</span>
               </label>
-              <button className="wt-send" disabled={sending || (!text.trim() && !sticker)} onClick={send}>
+              <button className="wt-send" disabled={sending || (!text.trim() && !sticker)} aria-busy={sending} onClick={send}>
+                {sending && <Spinner size={14} />}
                 {sending ? 'Đang gửi…' : 'Gửi hồi âm'}
               </button>
             </div>

@@ -1,6 +1,7 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useScene } from '@/store/useScene'
+import Spinner from './Spinner'
 import { getIdToken, signInGoogle } from '@/lib/auth'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { MAX_COMMENT_LEN, validateComment } from '@/lib/profanity'
@@ -151,12 +152,15 @@ export default function WishThread({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onCount chỉ để hiển thị số, không cần tải lại
   }, [wishId, user?.uid])
 
+  const sendLock = useRef(false) // khoá đồng bộ chống bấm 2 lần
   async function send() {
     const v = sticker && !text.trim() ? { ok: true as const } : validateComment(text)
     if (!v.ok) {
       setFormErr(v.reason)
       return
     }
+    if (sendLock.current) return
+    sendLock.current = true
     setSending(true)
     setFormErr('')
     try {
@@ -177,6 +181,7 @@ export default function WishThread({
     } catch {
       setFormErr('Mất kết nối, thử lại nhé')
     } finally {
+      sendLock.current = false
       setSending(false)
     }
   }
@@ -225,7 +230,8 @@ export default function WishThread({
           <StickerBar sticker={sticker} onSticker={setSticker} onEmoji={(e) => setText((t) => (t + e).slice(0, MAX_COMMENT_LEN))} />
           <div className="wt-form-row">
             {formErr ? <span className="wt-err">{formErr}</span> : <span />}
-            <button className="wt-send" disabled={sending || (!text.trim() && !sticker)} onClick={send}>
+            <button className="wt-send" disabled={sending || (!text.trim() && !sticker)} aria-busy={sending} onClick={send}>
+              {sending && <Spinner size={14} />}
               {sending ? 'Đang gửi…' : 'Bình luận'}
             </button>
           </div>

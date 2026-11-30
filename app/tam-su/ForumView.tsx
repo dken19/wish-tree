@@ -71,13 +71,6 @@ const CTA_HIDE_KEY = 'wish-tree:forum-cta-hidden'
 function WriteCta() {
   const [left, setLeft] = useState<number | null>(null)
   const [hidden, setHidden] = useState(true) // mặc định ẩn tới khi đọc localStorage (tránh nháy hiện rồi tắt)
-  useEffect(() => {
-    try {
-      setHidden(localStorage.getItem(CTA_HIDE_KEY) === '1')
-    } catch {
-      setHidden(false)
-    }
-  }, [])
   const dismiss = () => {
     setHidden(true)
     try {
@@ -88,7 +81,16 @@ function WriteCta() {
     let alive = true
     fetch('/api/forum/count')
       .then((r) => r.json())
-      .then((b) => alive && setLeft(typeof b.pioneersLeft === 'number' ? b.pioneersLeft : 0))
+      .then((b) => {
+        if (!alive) return
+        // đọc cờ "đã ẩn" cùng lúc có số suất (trong callback, không setState đồng bộ trong effect)
+        let off = false
+        try {
+          off = localStorage.getItem(CTA_HIDE_KEY) === '1'
+        } catch {}
+        setHidden(off)
+        setLeft(typeof b.pioneersLeft === 'number' ? b.pioneersLeft : 0)
+      })
       .catch(() => {})
     return () => {
       alive = false
@@ -109,7 +111,7 @@ function WriteCta() {
             mỗi khi bình luận, hồi âm, và trên trang cá nhân. Mãi mãi.
           </p>
         ) : (
-          <p className="fr-cta-t">Kể ra sẽ nhẹ lòng hơn. Có thể đăng ẩn danh, mọi người ở đây đều lắng nghe.</p>
+          <p className="fr-cta-t">Kể ra sẽ nhẹ lòng hơn. Kể xong, bạn có thể gắn kèm một điều ước.</p>
         )}
         {pioneer && (
           <div className="fr-cta-meter" aria-label={`Còn ${left} trên ${PIONEER_LIMIT} suất`}>

@@ -2754,3 +2754,42 @@ canvas {
   background: rgba(192, 23, 48, 0.05);
   border-color: rgba(192, 23, 48, 0.6);
 }
+
+/* Spinner (components/ui/Spinner): vòng xoay trong nút đang gửi; chuyển động giảm -> nhấp nháy nhẹ */
+.spin {
+  display: inline-block;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: spin-fade 1.2s ease-in-out infinite;
+    border-right-color: currentColor;
+  }
+  @keyframes spin-fade {
+    50% {
+      opacity: 0.35;
+    }
+  }
+}
+/* nút đang gửi: vẫn rõ chữ (không mờ như disabled thường), con trỏ chờ */
+[aria-busy='true'] {
+  cursor: progress !important;
+}
+button[aria-busy='true']:disabled {
+  opacity: 1;
+}
+/* nút không phải flex/gap: chừa khoảng giữa vòng xoay và chữ */
+.btn-send .spin,
+.wt-send .spin {
+  margin-right: 7px;
+}

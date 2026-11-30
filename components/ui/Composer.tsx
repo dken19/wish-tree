@@ -10,6 +10,7 @@ import { signInGoogle, signOutUser, getIdToken } from '@/lib/auth'
 import Icon from './Icon'
 import { shrinkImage } from '@/lib/imageResize'
 import LacBird from './LacBird'
+import Spinner from './Spinner'
 
 // Bản dev chưa có Firebase (.env.local) vẫn hiện CTA đăng nhập để xem giao diện; prod giữ nguyên.
 const SHOW_AUTH = isFirebaseConfigured || process.env.NODE_ENV !== 'production'
@@ -31,6 +32,7 @@ export default function Composer() {
   const [theme, setTheme] = useState<ThemeKey>('thi')
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
+  const sendLock = useRef(false) // khoá đồng bộ chống bấm 2 lần
   // chỉ người đăng nhập: riêng tư = không lên cây, chỉ mở qua link bí mật
   const [priv, setPriv] = useState(false)
   const router = useRouter()
@@ -97,6 +99,8 @@ export default function Composer() {
       showToast(v.reason)
       return
     }
+    if (sendLock.current) return
+    sendLock.current = true
     setSending(true)
     try {
       const token = user ? await getIdToken() : null
@@ -150,6 +154,7 @@ export default function Composer() {
     } catch {
       showToast('Mất kết nối, thử lại sau nhé')
     } finally {
+      sendLock.current = false
       setSending(false)
     }
   }
@@ -292,7 +297,8 @@ export default function Composer() {
         >
           Để sau
         </button>
-        <button className="btn-send" onClick={send} disabled={sending || imgBusy}>
+        <button className="btn-send" onClick={send} disabled={sending || imgBusy} aria-busy={sending}>
+          {sending && <Spinner size={15} />}
           {sending
             ? user || !SHOW_AUTH
               ? 'Đang treo…'

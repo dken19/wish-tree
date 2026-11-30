@@ -26,6 +26,7 @@ import { MAX_WISH_LEN, validateWish } from '@/lib/profanity'
 import { formatNo } from '@/lib/wishMeta'
 import { GoogleButton, authed } from '../shared'
 import Badge from '@/components/ui/Badge'
+import Spinner from '@/components/ui/Spinner'
 import FormatBar, { applyFormat, formatKey } from '@/components/ui/FormatBar'
 import RichText from '@/components/ui/RichText'
 import { shrinkImage } from '@/lib/imageResize'
@@ -144,15 +145,9 @@ function WishLinker({
             aria-label="Lời ước"
           />
           <i className="fr-count">
-            {d.wishText.length}/{MAX_WISH_LEN} · ước sẽ được treo lên cây cùng lúc đăng bài
+            {d.wishText.length}/{MAX_WISH_LEN}
           </i>
         </div>
-      )}
-
-      {d.anon && d.wishMode !== 'none' && (
-        <p className="wt-err">
-          Lưu ý: tờ ước mang tên bạn, nên gắn vào bài ẩn danh có thể làm người khác đoán ra bạn.
-        </p>
       )}
     </div>
   )
@@ -174,6 +169,8 @@ export default function ComposeView() {
   const [busy, setBusy] = useState(false)
   const loaded = useRef(false)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
+  const sending = useRef(false)
+  const [done, setDone] = useState(false)
   const [preview, setPreview] = useState(false)
   // ảnh đính kèm (KHÔNG lưu nháp: blob chỉ sống trong phiên) — thu nhỏ ở máy trước khi gửi
   const [imgs, setImgs] = useState<{ blob: Blob; url: string }[]>([])
@@ -289,8 +286,16 @@ export default function ComposeView() {
       const wv = validateWish(d.wishText.trim())
       if (!wv.ok) return setErr(wv.reason)
     }
+    // khoá đồng bộ (ref) — state `busy` chỉ có hiệu lực sau lần render kế, chạm nhanh 2 lần vẫn lọt
+    if (sending.current) return
+    sending.current = true
     setBusy(true)
     setErr('')
+    const fail = (msg: string) => {
+      setErr(msg)
+      sending.current = false
+      setBusy(false)
+    }
     try {
       let wishId = d.wishMode === 'pick' ? d.wishId : ''
       if (d.wishMode === 'new') {
@@ -300,7 +305,7 @@ export default function ComposeView() {
           body: JSON.stringify({ text: d.wishText.trim(), theme: d.wishTheme }),
         })
         const wb = await wr.json().catch(() => ({}))
-        if (!wr.ok) return setErr(wb.error ?? 'Treo điều ước chưa được, thử lại nhé')
+        if (!wr.ok) return fail(wb.error ?? 'Treo điều ước chưa được, thử lại nhé')
         wishId = String(wb.id)
         // đăng bài lỗi thì lần bấm sau dùng lại tờ ước vừa treo (không tạo trùng)
         setD((x) => ({ ...x, wishMode: 'pick', wishId, wishText: '' }))
@@ -319,26 +324,29 @@ export default function ComposeView() {
       }
       const r = await authed('/api/forum', { method: 'POST', body: payload })
       const b = await r.json().catch(() => ({}))
-      if (!r.ok) return setErr(b.error ?? 'Đăng chưa được, thử lại nhé')
+      if (!r.ok) return fail(b.error ?? 'Đăng chưa được, thử lại nhé')
       try {
         localStorage.removeItem(DRAFT_KEY)
       } catch {}
       markSeen(b.id, 0)
-      // vừa nhận huy hiệu Người Mở Lời -> trang bài hiện lời chúc mừng
+      // vừa nhận huy hiệu Người Mở Lời -> trang bài hiện lời chúc mừng.
+      // GIỮ nút khoá ("Đã đăng, đang mở bài…") tới khi chuyển trang: trang bài mới dựng lần đầu mất vài giây,
+      // mở khoá sớm thì người dùng tưởng chưa đăng và bấm lại -> bài trùng (đã xảy ra 30/11/2026).
+      setDone(true)
       router.push(b.awarded ? `${postPath(b.no)}?huy-hieu=1` : postPath(b.no))
+      return
     } catch {
-      setErr('Mất kết nối, bài vẫn được lưu nháp trên máy bạn')
-    } finally {
-      setBusy(false)
+      fail('Mất kết nối, bài vẫn được lưu nháp trên máy bạn')
     }
   }
 
   return (
     <PageShell title="Viết bài tâm sự" clock={false} backLabel={`Về ${FORUM_NAME}`} backHref={FORUM_PATH}>
-      <div className="fr-compose">
+      {/* đang gửi: khoá cả form (không sửa / không bấm lại) tới khi lưu xong */}
+      <div className="fr-compose" aria-busy={busy} inert={busy ? true : undefined}>
         <p className="fr-hint">
-          Viết thoải mái, không cần hay. Bài được lưu nháp tự động trên máy bạn. Đừng ghi số điện thoại, địa chỉ
-          hay tên thật của người khác nhé.
+          Viết thoải mái, không cần hay, bài tự lưu nháp trên máy bạn. Đừng ghi số điện thoại, địa chỉ hay tên thật
+          của người khác nhé.
         </p>
 
         <label className="fr-field">
@@ -408,7 +416,7 @@ export default function ComposeView() {
 
         <div className="fr-field">
           <span>
-            Ảnh kèm theo <i className="fr-opt">(tuỳ chọn, tối đa {IMG_MAX} ảnh, hiện dạng slide)</i>
+            Ảnh <i className="fr-opt">(tuỳ chọn, tối đa {IMG_MAX})</i>
           </span>
           <div className="fr-imgs">
             {imgs.map((x, i) => (
@@ -428,9 +436,6 @@ export default function ComposeView() {
             )}
             <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => pickImgs(e.target.files)} />
           </div>
-          {d.anon && imgs.length > 0 && (
-            <p className="fr-hint">Đăng ẩn danh: đừng dùng ảnh có mặt bạn, giấy tờ hay tin nhắn có tên người khác nhé.</p>
-          )}
         </div>
 
         <WishLinker d={d} set={set} myWishes={myWishes} loggedIn={!!user} />
@@ -439,9 +444,16 @@ export default function ComposeView() {
           <input type="checkbox" checked={d.anon} onChange={(e) => set({ anon: e.target.checked })} />
           <span>
             <b>Đăng ẩn danh</b>
-            <i>Mọi người không thấy tên và ảnh của bạn. Bạn vẫn quản lí được bài ở “Bài của tôi”.</i>
+            <i>Mọi người không thấy tên và ảnh đại diện của bạn. Bạn vẫn quản lí bài ở “Bài của tôi”.</i>
           </span>
         </label>
+        {/* lưu ý ẩn danh gom 1 chỗ, chỉ hiện điều liên quan tới bài đang viết */}
+        {d.anon && (imgs.length > 0 || d.wishMode !== 'none') && (
+          <p className="wt-err fr-anon-note">
+            {imgs.length > 0 && 'Ảnh đính kèm vẫn hiện, đừng dùng ảnh có mặt bạn hay giấy tờ. '}
+            {d.wishMode !== 'none' && 'Tờ ước mang tên bạn, gắn vào có thể khiến người khác đoán ra bạn.'}
+          </p>
+        )}
 
         {pioneersLeft !== null && pioneersLeft > 0 && (
           <p className="fr-badge-hint">
@@ -453,13 +465,13 @@ export default function ComposeView() {
 
         <div className="fr-actions">
           {user ? (
-            <button className="pg-btn primary" disabled={busy} onClick={submit}>
-              <Icon name="check" size={16} />
-              {busy ? 'Đang đăng…' : d.anon ? 'Đăng ẩn danh' : `Đăng với tên ${user.name}`}
+            <button className="pg-btn primary" disabled={busy} aria-busy={busy} onClick={submit}>
+              {busy ? <Spinner /> : <Icon name="check" size={16} />}
+              {done ? 'Đã đăng, đang mở bài…' : busy ? 'Đang đăng…' : d.anon ? 'Đăng ẩn danh' : `Đăng với tên ${user.name}`}
             </button>
           ) : (
             <>
-              <span className="wt-note">Đăng nhập để đăng bài (nháp vẫn được giữ).</span>
+              <span className="wt-note">Đăng nhập để đăng bài.</span>
               <GoogleButton />
             </>
           )}
