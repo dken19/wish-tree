@@ -15,7 +15,7 @@ export default function LacBird({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/chim-lac.jpg"
+      src="/chim-lac.webp"
       alt={title ?? ''}
       className={className}
       style={flip ? { transform: 'scaleX(-1)' } : undefined}

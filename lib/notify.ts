@@ -1,6 +1,8 @@
 // Server-only: THÔNG BÁO trong web (chuông). Collection `notifications/{id}`:
 // { uid (người nhận), type, actor (tên | null = ẩn danh), href, title (tên bài/lời ước rút gọn),
-//   text (trích nội dung), read, createdAt }. Client KHÔNG đọc Firestore trực tiếp — qua /api/notifications.
+//   text (trích nội dung), read, createdAt }. Client KHÔNG đọc collection này — qua /api/notifications.
+// REALTIME: mỗi lần ghi còn chạm doc nhỏ `notifyPing/{uid}` { at }; client đã đăng nhập nghe ĐÚNG doc của
+// mình (rules: chỉ chủ uid đọc) -> đổi thì gọi lại /api/notifications. 1 lượt đọc / lần có thông báo.
 // Ghi kiểu "bắn rồi quên": lỗi thông báo không bao giờ làm hỏng hành động chính.
 import 'server-only'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
@@ -41,6 +43,8 @@ export async function notify(db: Firestore, items: Notif[]): Promise<void> {
         createdAt: FieldValue.serverTimestamp(),
       })
     }
+    for (const uid of new Set(items.slice(0, 50).map((n) => n.uid)))
+      batch.set(db.collection('notifyPing').doc(uid), { at: FieldValue.serverTimestamp() })
     await batch.commit()
   } catch (e) {
     console.warn('[notify] failed', e)

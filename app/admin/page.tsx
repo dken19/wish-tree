@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
-import { onAuthStateChanged, type User } from 'firebase/auth'
+import type { User } from 'firebase/auth'
 import { THEMES, isThemeKey } from '@/lib/themes'
-import { getAuthClient } from '@/lib/firebase.client'
+import { loadAuth } from '@/lib/firebase.client'
 import { signInGoogle, signOutUser } from '@/lib/auth'
 import type { WishImage } from '@/lib/wishMeta'
 import ReportsPanel from './ReportsPanel'
@@ -96,15 +96,20 @@ export default function AdminPage() {
     setPicked((p) => (p.some((x) => x.id === it.id) ? p.filter((x) => x.id !== it.id) : [...p, { id: it.id, no: it.no, text: it.text }]))
 
   useEffect(() => {
-    const auth = getAuthClient()
-    if (!auth) {
-      setAuthReady(true)
-      return
-    }
-    return onAuthStateChanged(auth, (u) => {
-      setUser(u)
-      setAuthReady(true)
+    let unsub: (() => void) | null = null
+    let cancelled = false
+    loadAuth().then((a) => {
+      if (cancelled) return
+      if (!a) return setAuthReady(true)
+      unsub = a.fa.onAuthStateChanged(a.auth, (u) => {
+        setUser(u)
+        setAuthReady(true)
+      })
     })
+    return () => {
+      cancelled = true
+      unsub?.()
+    }
   }, [])
 
   const call = useCallback(

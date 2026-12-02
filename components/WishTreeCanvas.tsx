@@ -19,12 +19,9 @@ import Rain from './three/Rain'
 import StonePath from './three/StonePath'
 import CameraRig from './three/CameraRig'
 import SceneEnv from './three/SceneEnv'
-import FocusRoom from './three/FocusRoom'
 import SceneWarmup from './three/SceneWarmup'
-import { useScene } from '@/store/useScene'
 
 export default function WishTreeCanvas() {
-  const roomOpen = useScene((s) => s.roomOpen)
   const isMobile =
     typeof window !== 'undefined' &&
     (matchMedia('(pointer:coarse)').matches || window.innerWidth < 760)
@@ -52,11 +49,9 @@ export default function WishTreeCanvas() {
         <SceneWarmup />
       </Suspense>
       <SceneEnv />
-      {/* ở phòng Rừng Trúc thì RoomCamera tiếp quản -> tắt orbit rig chính */}
-      <CameraRig disabled={roomOpen} />
+      <CameraRig />
 
-      {/* Cảnh cây ước nguyện — ẩn khi vào phòng (KHÔNG unmount để vào lại tức thì) */}
-      <group visible={!roomOpen}>
+      <group>
         <Scenery />
         <Clouds />
         <Ground />
@@ -82,9 +77,6 @@ export default function WishTreeCanvas() {
         <Dew />
         <Critters />
       </group>
-
-      {/* Phòng Rừng Trúc (tự gate: rỗng khi chưa mở) */}
-      <FocusRoom active={roomOpen} />
     </Canvas>
   )
 }

@@ -20,7 +20,6 @@ const ITEMS: Item[] = [
     hint: 'Về cây',
     run: () => {
       const s = useScene.getState()
-      s.setRoomOpen(false)
       s.setComposerOpen(false)
       s.setOpenWish(null)
     },
@@ -32,7 +31,6 @@ const ITEMS: Item[] = [
     hint: 'Gửi điều ước lên cây',
     run: () => {
       const s = useScene.getState()
-      s.setRoomOpen(false)
       s.setComposerOpen(true)
     },
   },
@@ -78,7 +76,6 @@ export default function NavDock() {
   const router = useRouter()
   const navOpen = useScene((s) => s.navOpen)
   const setNavOpen = useScene((s) => s.setNavOpen)
-  const roomOpen = useScene((s) => s.roomOpen)
   const composerOpen = useScene((s) => s.composerOpen)
   // số bài ở Gốc Cây Tâm Sự: chỉ tải khi mở menu lần đầu (đỡ 1 request cho người không mở)
   const [postCount, setPostCount] = useState<number | null>(null)
@@ -90,9 +87,9 @@ export default function NavDock() {
       .catch(() => {})
   }, [navOpen, postCount])
 
-  // Phòng ôn bài (FocusHUD) và bảng viết (Composer) đều là sheet trượt từ đáy
+  // Bảng viết (Composer) là sheet trượt từ đáy
   // → ẩn dock cho gọn, tránh chồng nút.
-  if (roomOpen || composerOpen) return null
+  if (composerOpen) return null
 
   const onPick = (it: Item) => {
     it.run(router)

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useScene } from '@/store/useScene'
 import { getIdToken } from '@/lib/auth'
+import { watchNotifyPing } from '@/lib/notifyPing'
 import { formatWishTime } from '@/lib/wishMeta'
 import Icon from './Icon'
 
@@ -25,8 +26,6 @@ const VERB: Record<string, string> = {
   'wish-reaction': 'đã thả cảm xúc cho điều ước của bạn',
 }
 
-const POLL_MS = 2 * 60 * 1000
-
 async function call(init?: RequestInit) {
   const token = await getIdToken()
   if (!token) return null
@@ -41,7 +40,8 @@ async function call(init?: RequestInit) {
 
 /**
  * Nút CHUÔNG thông báo (chỉ hiện khi đã đăng nhập): số chưa đọc + bảng thả xuống.
- * Tải khi mở trang + mỗi 2 phút lúc tab đang hiện (không realtime -> rẻ). `variant` = chỗ đặt.
+ * Tải khi mở trang / quay lại tab, và REALTIME khi có thông báo mới (nghe doc notifyPing/{uid},
+ * lib/notifyPing) — không hỏi lại định kỳ. `variant` = chỗ đặt.
  */
 export default function NotificationBell({ variant = 'home' }: { variant?: 'home' | 'page' }) {
   const router = useRouter()
@@ -66,10 +66,10 @@ export default function NotificationBell({ variant = 'home' }: { variant?: 'home
       if (document.visibilityState === 'visible') load()
     }
     tick()
-    const id = setInterval(tick, POLL_MS)
+    const stop = watchNotifyPing(user.uid, load)
     document.addEventListener('visibilitychange', tick)
     return () => {
-      clearInterval(id)
+      stop()
       document.removeEventListener('visibilitychange', tick)
     }
   }, [user, load])

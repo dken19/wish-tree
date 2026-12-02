@@ -1,22 +1,19 @@
 'use client'
 import { useEffect } from 'react'
-import { subscribeApproved } from '@/lib/wishes'
+import { loadTreeWishes } from '@/lib/wishes'
 import { randomDayWeather, randomWind } from '@/lib/weather'
 import { phaseFromUrl, skyPhase } from '@/lib/skyPhase'
 import { windRef } from '@/lib/runtime'
 import { useScene } from '@/store/useScene'
 
-// Cầu nối dữ liệu (render rỗng): nạp điều ước realtime + số điều ước + thời tiết (giờ VN + random).
+// Cầu nối dữ liệu (render rỗng): nạp điều ước (1 lần, /api/wishes/tree) + số điều ước + thời tiết (giờ VN + random).
 export default function DataBridge() {
   const setWishes = useScene((s) => s.setWishes)
   const setCond = useScene((s) => s.setCond)
   const setStats = useScene((s) => s.setStats)
 
-  // Điều ước đã duyệt (realtime / seed)
-  useEffect(() => {
-    const unsub = subscribeApproved((w) => setWishes(w))
-    return () => unsub()
-  }, [setWishes])
+  // Điều ước đã duyệt: tải theo trang (cache CDN), không realtime. Ước mình vừa gửi do Composer tự thêm (addWish).
+  useEffect(() => loadTreeWishes(setWishes), [setWishes])
 
   // Số điều ước trên cây + đang chờ duyệt: poll 60s, chỉ khi tab đang hiện (đỡ pin + lượt đọc)
   useEffect(() => {

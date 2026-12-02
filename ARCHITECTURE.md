@@ -6,11 +6,11 @@ Tài liệu này giúp **phiên làm việc sau (người hoặc AI)** hiểu nh
 
 Website một trang: **cây 3D treo những tờ giấy điều ước**, có gió + thời tiết Hà Nội theo thời gian thực, cảnh nền thung lũng (đồi/núi/rừng/xóm nhà), đồng cỏ + cỏ lau + hoa vàng đung đưa, bướm/chuồn chuồn, giọt sương, và một **bàn thư pháp** để viết điều ước. Hoạ tiết **chim Lạc (Đông Sơn)** ở khung viết.
 
-Luồng người dùng: chạm tờ giấy → đọc điều ước · chạm bàn thư pháp → mở khung viết → gửi → **lọc từ tục + hàng chờ duyệt** → admin duyệt ở `/admin` → điều ước hiện **realtime** trên cây.
+Luồng người dùng: chạm tờ giấy → đọc điều ước · chạm bàn thư pháp → mở khung viết → gửi → **lọc từ tục + hàng chờ duyệt** → admin duyệt ở `/admin` → điều ước hiện trên cây (lần tải trang sau; ước của chính mình hiện NGAY).
 
-Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Cây · Viết điều ước · Phòng ôn bài (đổi cảnh bằng state, CÙNG 1 Canvas) · **Kỹ năng sống** (`/ky-nang` — trang riêng dạy nấu nướng · trồng trọt · chụp ảnh · chăm sóc da, có ảnh minh hoạ + nguồn uy tín; KHÔNG dùng Canvas để đỡ pin).
+Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Cây · Viết điều ước · Trải lòng · Tất cả ước · Điều ước của tôi · Góc xàm xí. Route `/ky-nang` (Kỹ năng sống) vẫn còn nhưng không có lối vào từ menu.
 
-Ngoài ra có **thiền viện** trên đỉnh núi xa: chạm → vào **phòng Rừng Trúc** (cảnh 3D rừng trúc) để cùng nhau ôn bài/làm việc — thấy nhau qua avatar người thiền (hiện **đồng hồ phiên** trên đầu), có **đồng hồ flip** + **hẹn giờ Pomodoro**. Realtime qua Firestore `sessions` (presence ẩn danh, không Auth).
+Thiền viện trên đỉnh núi xa (`Monastery`) CHỈ để trang trí. Phòng Rừng Trúc (ôn bài, presence, bàn thờ) ĐÃ GỠ HẲN code 12/2026.
 
 ## 2. Stack & phiên bản (KHÁC training data — đọc kỹ)
 
@@ -42,7 +42,7 @@ app/
   md/[[...path]]/route.ts # bản MARKDOWN của từng trang (Content-Type text/markdown, Vary: Accept; 404 cũng là Markdown) — proxy.ts rewrite tới đây
   lien-he/page.tsx     # Liên hệ (LegalPage, email CONTACT_EMAIL) — "trust page" cho Google/AI agent
   page.tsx             # server: chỉ render <HomeClient/>
-  globals.css          # CSS trang chủ (overlay trên Canvas: brand, huy hiệu, Composer, WishCard, NavDock, FocusHUD, chim Lạc)
+  globals.css          # CSS trang chủ (overlay trên Canvas: brand, huy hiệu, Composer, WishCard, NavDock, chim Lạc)
   pages.css            # CSS các trang nội dung KHÔNG Canvas (PageShell): trời 4 mốc + đèn trời, biến --pg-* (đêm tối), VÉ cuống|thân (.tk), nút/chip/tìm (.pg-*), bình luận (.wt-*, dùng chung WishCard), kỹ năng (.sk-*), văn bản (.pg-prose), admin (.adm-*)
   admin/page.tsx       # client: quản trị trong PageShell — đăng nhập Google (email admin), chip Chờ/Đã duyệt/Đã bỏ/Tất cả + Bị báo cáo, mỗi điều ước là 1 VÉ (#số, giờ, dấu mộc trạng thái) có nút Duyệt/Bỏ/Đưa về chờ ngay trên vé, phân trang
   admin/UsersPanel.tsx # tab "Người dùng": tìm email/tên/uid, lọc Đã khoá, xem điều ước của người đó, Khoá/Mở khoá, Gỡ mọi điều ước đang treo
@@ -84,6 +84,7 @@ app/
     me/profile/route.ts # PATCH {name} (2–40 ký tự, lọc từ) -> Auth displayName + chép tên lên điều ước/bình luận cũ · POST (body ảnh) -> sharp: xoay EXIF, cắt vuông 256px, bỏ metadata, WebP q78 -> Storage avatars/{uid}/{ts}.webp (token tải Firebase, xoá file cũ) -> Auth photoURL + ảnh trên bình luận cũ · DELETE -> về ảnh Google. Đường ghi strict, rate-limit theo uid
     me/wishes/route.ts # GET: điều ước CỦA CHÍNH người đăng nhập (where uid==, đơn trường, sort bộ nhớ, ≤500, mọi trạng thái; ?id= chỉ 1 tờ nếu là của mình) / PATCH {id, progress?, skin?, frame?, visibility?} (visibility: approved<->private + tạo shareKey, chỉ khi đang approved/private & không flagged) — chỉ chủ (uid khớp, không thì 404), ghi progress + achievedAt, rate-limit theo uid
     wishes/stats/route.ts # GET: {approved, pending} bằng count() (Admin SDK) — cache CDN 30s + memo instance 30s; fallback SEED
+    wishes/tree/route.ts # GET ?before=<ms>: ƯỚC TREO TRÊN CÂY (approved, mới nhất trước), 50/trang theo con trỏ createdAt -> {items, next}; CDN 60s + memo 60s; fallback SEED. Thay onSnapshot client
     wishes/list/route.ts # GET ?page=&theme=&q=&date=&sort=: approved; q="#888" -> where no==; q chữ -> keywords array-contains + lọc bộ nhớ; còn lại count + orderBy createdAt + offset/limit (sort cũ = lấy đoạn từ cuối rồi đảo, KHỎI index ASC); fallback SEED
     wishes/funny/collections/route.ts # GET: các "bộ xàm xí" (lib/funnyCollections, ẩn bộ rỗng), cache CDN 60s
     admin/funny-collections/route.ts # GET / POST {title, note = LÍ DO CHUNG bắt buộc, wishIds 2–6 tờ ở MỌI trạng thái -> batch: tạo bộ + tờ thành 'funny' + funnyGroup} / PATCH {id, wishIds} (THÊM tờ vào bộ cũ, tổng ≤ 6 tờ còn hiển thị, dọn id tờ đã rời bộ, từ chối tờ đang ở bộ khác) / DELETE {id} (tờ không có lí do riêng nhận lí do chung làm funnyNote rồi rời bộ) — checkAdmin
@@ -100,19 +101,16 @@ app/
     forum/reports/route.ts # POST báo cáo bài/hồi âm -> forumReports, đủ 3 tự ẩn
     admin/forum/route.ts # GET ?view=reported|recent / PATCH {postId, replyId?, action hide|show|dismiss} — checkAdmin
     notifications/route.ts # GET thông báo của mình (where uid==, sort bộ nhớ, ≤60) / PATCH {id?} đánh dấu đã đọc
-    presence/route.ts  # POST: heartbeat|leave phòng Rừng Trúc -> ghi `sessions` (Admin SDK)
 components/
   HomeClient.tsx       # 'use client'; dynamic import Canvas + lớp UI overlay
-  WishTreeCanvas.tsx   # <Canvas> R3F: dpr cap; GATE cảnh cây (visible) vs <FocusRoom/> theo roomOpen
+  WishTreeCanvas.tsx   # <Canvas> R3F: dpr cap; cảnh cây
   DataBridge.tsx       # render rỗng: subscribe điều ước + poll số điều ước + đặt thời tiết (đêm theo giờ VN, ngày random) -> store
-  PresenceBridge.tsx   # render rỗng: CHỈ khi roomOpen — heartbeat + subscribe sessions + leave (sendBeacon)
-  FakePresence.tsx     # render rỗng: CHỈ khi roomOpen — "bạn học ảo" TẤT ĐỊNH theo Date.now (đồng bộ mọi thiết bị, KHÔNG ghi Firestore) -> store.bots; toast vào/rời
   AuthBridge.tsx       # render rỗng: onAuthStateChanged (Firebase Auth) -> ghi user vào store
   three/
     Tree.tsx           # thân+rễ+cành cổ thụ: ống cong bezier (a->bend->b) thuôn, gộp 1 mesh; vỏ thật qua BarkTexture (fallback vỏ canvas)
     Ground.tsx         # nền (đỉnh núi, texture đất Poly Haven qua GroundTexture; fallback cỏ canvas) + gò + đá SCAN (tảng lớn sườn xa + viên nhỏ rìa đồng cỏ né lối về đền; fallback makeRock)
     SceneWarmup.tsx    # báo store.sceneReady (cho màn chờ mực loang mở) CHỈ khi: mọi ảnh/model cảnh cây đã tải (suspend, cùng cache) + gl.compileAsync xong + đã vẽ 2 khung; trong <Suspense fallback={null}>
-    SceneAssets.tsx    # asset Poly Haven CC0 trong public/scene/ (nạp NỀN, Suspense): GroundTexture (leafy_grass, trộn 2 tỉ lệ trong shader chống lộ ô lặp), BarkTexture (bark_brown_02 cho Tree), ScannedRocks (rock_07/rock_09 instanced, chuẩn hoá cỡ 1 m đáy y=0) — dùng cả ở phòng Rừng Trúc
+    SceneAssets.tsx    # asset Poly Haven CC0 trong public/scene/ (nạp NỀN, Suspense): GroundTexture (leafy_grass, trộn 2 tỉ lệ trong shader chống lộ ô lặp), BarkTexture (bark_brown_02 cho Tree), ScannedRocks (rock_07/rock_09 instanced, chuẩn hoá cỡ 1 m đáy y=0)
     Scenery.tsx        # cảnh quanh đỉnh: THÔNG NHỎ rải xuống sườn (r 24–60, cỡ thật cố định — luật gần xa, ngoài quỹ đạo camera, mọc cụm theo noise, né lối đá về đền + xóm) + xóm 3 nhà + Monastery + <FarLands>
     FarLands.tsx       # CẢNH XA LIỀN MẠCH, DỰNG DẦN sau khi cảnh hiện (4 vành gần→xa, mỗi khung ~6ms, vành xong thì "hiện ra từ sương" uReveal; rồi rừng, rồi làng — KHÔNG chặn màn chờ): lưới địa hình CỰC (r 56→340) theo farHeight, pháp tuyến sai phân trên lưới (+1 hàng đệm -> nối vành không lộ đường) + RỪNG ~7000 cây (mobile 2200, r ≤ ~170, instanced, tán XÙ XÌ ghép 4 cụm lá icosa + 7 chùm nhỏ bát diện lú ra mép, đỉnh bị đẩy ra/vào mạnh, 3 dáng tròn/thon/xoè = 3 InstancedMesh, bóng trong tán nướng vào màu đỉnh, ~144 tam giác/cây, cỡ THẬT như nhau mọi khoảng cách — luật gần xa, đừng phóng to cây xa) + BẢN LÀNG (nhà instanced, cửa sổ sáng về đêm) trên cao nguyên có RUỘNG BẬC THANG. Chung farLight (sáng tối theo uSunDir: mặt hướng nắng ấm, mặt khuất ánh trời lạnh) + farAir (phối cảnh khí quyển + SƯƠNG THUNG LŨNG theo độ cao, mép noise, chỉ từ 70–150m trở ra); fog:false
     Clouds.tsx         # CumulusClouds: atlas canvas 2x2 (nhiều búp nhỏ dẹt ngang, đường bao gồ ghề + sợi mây lơ thơ), mép bị noise "gặm" trong shader (không tròn vo), billboard INSTANCED 1 draw call, R=sáng/A=phủ -> pha uCloudShade→uCloudLit, trôi vòng quanh đỉnh. (Biển mây mặt phẳng ĐÃ BỎ — sương thung lũng vẽ trong shader FarLands)
@@ -126,13 +124,6 @@ components/
     CalligraphyDesk.tsx# bàn thư pháp 3D; onClick -> mở composer; có hào quang
     TreeLantern.tsx    # ĐÈN ĐÁ đứng kiểu sân chùa (bệ, trụ, hộp đèn giấy dó, mái cong; ~1,6m) cạnh gốc cây = nguồn sáng THỨ 2 (pointLight ấm, KHÔNG đổ bóng, distance 10): mạnh về đêm (9), mưa/mây vừa, nắng chỉ hắt nhẹ; lập loè nhẹ
     Monastery.tsx      # ĐỀN 3 tầng cầu kỳ trên đỉnh núi xa (peakCenter, quay về tâm): bệ đá+bậc, cột son, mái đầu đao, cửa/đèn lồng PHÁT SÁNG + hạt sáng nhẹ — CHỈ TRANG TRÍ (đã bỏ onClick + vùng chạm vào phòng Rừng Trúc)
-    FocusRoom.tsx      # PHÒNG RỪNG TRÚC: RoomCamera NGƯỜI DÙNG tự xoay/zoom (orbit thủ công, KHÔNG auto, mobile nới FOV) + fog/đèn riêng + ghìm exposure≤0.9 (đỡ loá) + nền (RoomFloor, fallback sỏi canvas) + sỏi 3D (đổ bóng) + TIA NẮNG xuyên ngọn (cone additive, dịu) + sương + Backdrop (cylinder phông NÚI ĐỒI nhiều lớp, MeshBasic fog/tonemap=off — thay nền trắng); gate active
-    Player.tsx         # PlayerController: nhân vật của mình ĐI LẠI (WASD/mũi tên theo hướng camera, hoặc CHẠM ĐẤT -> walkTo), va chạm tròn + lách vật cản (lib/roomMap), đứng yên tại ghế -> ngồi thiền; tới bàn thờ -> setShrineOpen; cập nhật store.nearShrine. Trạng thái ở `player` (lib/runtime, KHÔNG re-render). RoomCamera bám theo nhân vật, tap ngắn (<350ms, <8px) = đi tới + vòng sáng TapMarker
-    Shrine.tsx         # BÀN THỜ đá (tượng ngồi trên toà sen, hào quang, bàn hương + 3 nén nhang, 2 đèn đá) ở SHRINE_POS; khói nhang phụt theo bowNonce, chùm hạt vàng khi được chúc phúc; bấm tượng -> walkTo('shrine')
-    Pond.tsx           # AO SEN (mặt nước, bờ đá, lá + hoa sen) ở POND
-    RoomAssets.tsx     # asset Poly Haven (CC0) trong public/room/: RoomFloor (texture sỏi + normal, nền đá lát quanh bàn thờ + lối đi) + RoomPlants (shrub_03/04 + fern_02 INSTANCED, nửa số trên mobile, né bàn thờ/ao) — bọc <Suspense>
-    Bamboo.tsx         # rừng trúc: thân geometry TUỲ BIẾN (makeCulmGeometry: thuôn dần + NGỌN CONG + GỜ NỔI/rãnh tối ở mấu + SỌC DỌC xanh, đốt ngắn, bóng/sọc = vertex color) theo CỤM (4–8 cây) tại BAMBOO_CLUSTERS TẤT ĐỊNH (lib/roomMap, khớp va chạm; seed cố định, scale ĐỀU, đổ bóng, gió GPU) + CÀNH cong ARCH (lên rồi cong xuống, TubeGeometry) ở nửa trên thân -> TÁN LÁ xòe LÊN đón ngọn (cross-plane, fanTexture) + LÁ ĐƠN rơi (Points, JS)
-    Meditators.tsx     # NGƯỜI CHIBI ngồi thiền trên bồ đoàn (đầu to, tóc 4 kiểu, má hồng, miệng cười, mắt CHỚP, thở nhẹ, quay mặt về camera) từ store.sessions + store.bots; màu da/tóc/áo/quần/bồ đoàn chọn TẤT ĐỊNH theo hash clientId (murmur mix), mình = áo vàng; mỗi người 1 geometry GỘP vertex-color + 1 mesh mắt = 2 draw call. Nhãn tên/đồng hồ phiên (sprite canvas, 1Hz, bóng chữ; THU NHỎ khi gần camera <6 đơn vị). Avatar CỦA MÌNH = PlayerAvatar: dáng ngồi (bồ đoàn ở ghế) ↔ dáng ĐỨNG (thân+đầu gộp, chân/tay riêng đánh nhịp khi đi, thân trên gập ở hông khi vái theo bowNonce) + Aura hạt vàng khi blessedUntil > now
     Petals.tsx         # cánh hoa rơi (Points), ẩn khi mưa
     Rain.tsx           # mưa (LineSegments), hiện khi điều kiện = rain
     Dew.tsx            # giọt sương lấp lánh trôi (Points, JS)
@@ -157,7 +148,7 @@ components/
     Icon.tsx           # icon nét SVG inline (currentColor) — THAY emoji làm icon ở mọi nơi
     Composer.tsx       # bảng viết (+ link "Kể câu chuyện trước rồi hãy ước" sang /tam-su/viet mang theo lời ước + chủ đề): chọn theme + nhập text -> POST /api/wishes; chưa đăng nhập: CTA ít chữ (1 dòng + 3 nhãn icon + nút "Tiếp tục với Google" có vệt sáng quét CSS) và nút gửi đổi thành "Gửi ẩn danh"
     NavDock.tsx        # MENU dock góc dưới-phải (nút cuộn giấy có icon 3 gạch + chữ MENU): Cây/Viết (store) · Trải lòng (+ số bài, tải khi mở menu) · Tất cả ước · Điều ước của tôi · Góc xàm xí (route); ẩn khi roomOpen/composerOpen
-    NotificationBell.tsx # CHUÔNG thông báo (variant home/page): số chưa đọc, bảng thả xuống, poll 2 phút khi tab hiện
+    NotificationBell.tsx # CHUÔNG thông báo (variant home/page): số chưa đọc, bảng thả xuống; tải khi mở trang/quay lại tab + REALTIME qua notifyPing
     Badge.tsx          # viên huy hiệu cạnh tên (huân chương mini + tên, màu theo loại; `big` cho trang cá nhân)
     BadgeArt.tsx       # HÌNH huy hiệu: huân chương SVG vẽ tay (ruy băng + đĩa gradient + vành vàng + biểu tượng riêng mỗi loại); `locked` = xám mờ (KHÔNG icon khoá)
     RichText.tsx       # hiển thị bài Trải lòng có định dạng: Markdown tối giản (**đậm**, *nghiêng*, ==tô sáng==, "> " trích dẫn, "- " danh sách) -> phần tử React, KHÔNG dangerouslySetInnerHTML
@@ -165,19 +156,16 @@ components/
     Spinner.tsx        # vòng xoay "đang lưu" trong nút gửi (đi kèm khoá ref chống bấm 2 lần + aria-busy)
     FormatBar.tsx      # thanh định dạng trên textarea viết bài (bọc ký hiệu quanh vùng chọn, Ctrl/⌘+B/I) + nút Xem trước ở ComposeView
     Sticker.tsx        # Sticker (1 nhãn dán) + StickerBar (Nhãn dán / Biểu cảm) cho ô bình luận
-    FocusHUD.tsx       # overlay phòng (tông mực trúc + nhấn vàng đèn): MẶC ĐỊNH THU GỌN (thanh mini: online + giờ Pomodoro + Rời phòng) — bấm mở bảng: số FLIP lớn = đếm ngược Pomodoro (màu theo phase), giờ Hà Nội 1 dòng nhỏ (ref), chọn 25/50 phút, Bắt đầu/Đặt lại, tên + Rời phòng; nút "Ra bàn thờ xin lời chúc" (walkTo shrine) + "Về chỗ ngồi"; mini bar có icon đèn khi được chúc phúc; ẩn khi shrineOpen; số online = sessions + bots
-    ShrineHUD.tsx      # bảng BÀN THỜ (bottom sheet cùng tông FocusHUD): vái 3 lần (bowNonce + chuông WebAudio, 3 nén nhang sáng dần) -> rút 1 lời chúc/NGÀY giờ VN (lib/blessings, localStorage) + buff 60 phút; nút nổi "Vái tượng" khi nearShrine; toast hướng dẫn đi lại lần đầu
-    LacBird.tsx        # <img> chim Lạc (public/chim-lac.jpg) + mix-blend-mode
+    LacBird.tsx        # <img> chim Lạc (public/chim-lac.webp) + mix-blend-mode
     Toast.tsx
     WishStats.tsx      # huy hiệu dưới tiêu đề: "N điều ước trên cây" + "M đang chờ duyệt" (luôn hiện, kể cả 0; icon SVG) từ store.stats, bấm -> /dieu-uoc
     Loader.tsx         # màn chờ: chữ 'Cây Ước Nguyện' trên giấy dó (canvas 2D) + ĐÈN TRỜI bay lên (CSS thuần, mảng LANTERNS; mobile 5 chiếc; tan dần khi mở) → shader WebGL thuần MÀU NƯỚC LOANG mở ra cây 3D khi useScene.sceneReady (≥1.5s, tối đa 9s); không WebGL/reduce-motion → mờ dần; chỉ hiện 1 lần mỗi phiên (loaded)
 lib/
-  auth.ts              # client: watchAuth/signInGoogle/signInFacebook/signOutUser/getIdToken + type AuthUser (Firebase Auth)
+  auth.ts              # client: watchAuth/signInGoogle/signInFacebook/signOutUser/getIdToken (chờ authStateReady) + type AuthUser (Firebase Auth nạp lười qua loadAuth)
   themes.ts            # THEMES (8 chủ đề) + ThemeKey + isThemeKey
   skills.ts            # SKILL_CATEGORIES (4 nhóm: Nấu/Trồng/Chụp ảnh/Chăm sóc da) cho /ky-nang — mỗi kỹ năng có img (Wikimedia Commons, đã verify 200) + source (Wikipedia, ad-free). Thuần dữ liệu
   peaks.ts             # RINGS[0] + peakCenter(0,2) = vị trí/cao độ thiền viện (farHeight dựng ngọn núi đỉnh phẳng đúng chỗ này; StonePath/Meadow/Ground né lối) + CLOUD_SEA_Y (-26) + VALLEY_FLOOR
   farTerrain.ts        # farHeight(x,z): sườn đỉnh (terrainHeight(x,-z)) + khối núi ridged-noise (|q| mềm -> sống tròn) + tháp đá vôi (jittered grid, chân elip xoay, vai tròn) gộp smax -> dãy LIỀN; ngọn thiền viện đỉnh phẳng; hành lang nhìn về đền không có tháp; HAMLETS (cao nguyên bản làng) + terraceMask; farSlope; vnoise/fbm dùng chung
-  presence.ts          # type Session, subscribeSessions (onSnapshot, lọc staleness), heartbeat/leave, clientId+nickname (localStorage)
   tree.ts              # BRANCHES/TIPS (hình học cây), THEME_ZONE, PRNG tất định, anchorFor/tipFor
   terrain.ts           # terrainHeight(x,z) (sống núi tần số thấp, mask sin² -> sườn mượt không gấp khúc) + GROUND_SIZE 150/SEG 150 (ô 1m) + groundMeshHeight (ngoài GROUND_FADE_R=63 chìm xuống dưới lưới FarLands) + groundHeight(x,z)=terrainHeight(x,-z) cho ĐẶT vật (z bị lật do rotateX) + rEdgeAt + VALLEY + HỆ BÁM ĐẤT: terrainNormal(x,z) + slopeQuaternion(x,z,blend) (nghiêng vật theo sườn)
   branch.ts            # makeBranch() HỆ cành khô phân nhánh cong gnarled (đệ quy, ống CatmullRom thuôn) + mergeBranches() -> 1 geometry
@@ -190,8 +178,6 @@ lib/
   profanity.ts         # containsProfanity + validateWish + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
   ratelimit.ts         # rate-limit theo IP (in-memory)
   runtime.ts           # windRef {current,target} + pointer {moved,dragging} + player (vị trí/hướng/ngồi/đích/phím/người khác) + walkTo() — chia sẻ KHÔNG re-render
-  roomMap.ts           # BỐ CỤC map phòng Rừng Trúc (tất định): SHRINE_POS/FACE/STAND, POND, BAMBOO_CLUSTERS (né sân/bàn thờ/ao), vật cản tròn, resolveMove (đẩy khỏi vật cản + giới hạn WALK_R 22), steer (lách)
-  blessings.ts         # 24 lời chúc (ấm áp, không phán vận hạn), BOWS_NEEDED=3, BUFF_MINUTES=60, vnDayKey, load/save/draw (localStorage 'wish-tree:blessing')
   forum.ts             # client+server: FORUM_NAME/PATH, TOPICS, giới hạn, validatePost/Reply, type ForumPost/Reply/LinkedWish, loadSeen/markSeen, DRAFT_KEY
   forumServer.ts       # server-only: publicPost/publicReply (KHÔNG uid; ẩn danh không tên/ảnh), livePosts (memo 15s), getPostByNo (+ đọc lại ước kèm theo), revalidatePost
   badges.ts            # client+server: BADGES (6 huy hiệu + nhiệm vụ), PIONEER_LIMIT, BADGE_ORDER, readStats, questProgress, bestBadge
@@ -199,7 +185,8 @@ lib/
   notify.ts            # server-only: notify(db, items) ghi `notifications` (batch, id cố định để gộp), không ném lỗi
   stickers.ts          # STICKERS (8 nhãn dán) + isStickerKey + QUICK_EMOJI
   funnyCollections.ts  # "bộ xàm xí": hằng số giới hạn + loadCollections (getAll điều ước, lọc status funny, không author)
-  wishes.ts            # type Wish (+no, commentCount), SEED_WISHES (no 1..8), subscribeApproved() (onSnapshot, sort client)
+  wishes.ts            # type Wish (+no, commentCount, local), SEED_WISHES (no 1..8), loadTreeWishes() (GET /api/wishes/tree theo trang, gộp ước vừa gửi), rememberRecentWish()
+  notifyPing.ts        # client: watchNotifyPing(uid) — onSnapshot doc notifyPing/{uid} (Firestore nạp lười) -> chuông tải lại
   agentContent.ts      # server-only: MỘT nguồn nội dung cho AI agent — llmsTxt/llmsFullTxt/pageMarkdown/notFoundMarkdown/latestWishes (cũng dùng cho HTML dựng sẵn ở /dieu-uoc + sitemap). ĐỔI TÍNH NĂNG -> SỬA FILE NÀY
   reactions.ts         # REACTIONS (heart/clover/star + nhãn + màu), readCounts — client+server
   wishFrames.ts        # 6 KHUNG tờ ước (Trơn/Đông Sơn/Mây lành/Tre xanh/Chỉ thêu/Hoa sen) — chủ nhân chọn ở trang chi tiết (cạnh Giao diện), chỉ ước có uid; client+server
@@ -210,15 +197,15 @@ lib/
   wishDetail.ts        # server-only: getWishByKey(shareKey) + revalidatePrivatePage, parseWishNo, getWishByNo (React cache, approved, fallback SEED), revalidateWishPage(no) (gọi ở admin/wishes, reports, admin/reports, funny-collections, me/wishes)
   wishMeta.ts          # client+server: formatNo, formatWishTime (giờ VN), splitWishTime (cuống vé), WishProgress/PROGRESS_LABEL/isProgress, foldVi/searchTokens (bỏ dấu -> keywords), parseNoQuery, REPORT_REASONS, AUTO_HIDE_REPORTS
   wishServer.ts        # server-only: ensureNumbering (lần đầu đánh số TẤT CẢ ước cũ theo createdAt + keywords, rồi đặt meta/counters), counterRef, viewerFromRequest (verifyIdToken), publicWish
-  firebase.client.ts   # init client SDK: getDb (đọc Firestore) + getAuthClient (Auth); null nếu thiếu env
+  firebase.client.ts   # init client SDK: loadAuth() (đăng nhập) + loadDb() (CHỈ cho chuông realtime) — NẠP LƯỜI bằng dynamic import (Promise, cache 1 lần); null nếu thiếu env
   firebase.admin.ts    # init Admin SDK (server-only): getAdminDb + getAdminAuth (verifyIdToken) + getAdminBucket (Storage, ảnh đại diện)
   adminAuth.ts         # server-only: checkAdmin(req) — Bearer ID token + email_verified ∈ ADMIN_EMAILS, hoặc x-admin-secret
 store/
-  useScene.ts          # zustand: cond (thời tiết), wishes, stats (approved/pending), openWish, composerOpen, toast, loaded, roomOpen, sessions, nickname, navOpen, user, shrineOpen, bowNonce/bow(), blessedUntil, nearShrine
+  useScene.ts          # zustand: cond (thời tiết), wishes, stats (approved/pending), openWish, composerOpen, toast, loaded, navOpen, user; setWishes giữ ước `local` chưa có trong danh sách tải về, addWish (ước vừa gửi), patchWish (cập nhật số cảm xúc/bình luận sau khi mình bấm — cây không realtime)
 scripts/seed.mjs       # seed vài điều ước 'approved' vào Firestore
 scripts/seed-sample.mjs # `npm run seed:mau`: đưa ước MẪU "Xuân Phong" (ảnh public/samples/xuan-phong-lam-viec.webp: ảnh chụp "Laptop and coffee on a desk" (Wikimedia Commons, CC0 — không cần ghi nguồn, không có người), skin Trăng đêm, khung Mây lành) lên Firestore + Storage thật; doc id cố định (chạy lại không trùng); yêu cầu meta/counters đã có
 public/samples/        # ảnh minh hoạ cho dữ liệu mẫu (WebP đã nén như server)
-firestore.rules        # client read 'approved' (wishes) + read sessions; write = false (ghi qua Admin SDK)
+firestore.rules        # client read 'approved' (wishes) + notifyPing/{uid} (chỉ chủ uid); write = false (ghi qua Admin SDK)
 storage.rules          # Firebase Storage: client read/write = false (upload chỉ qua API/Admin SDK; ảnh xem bằng URL token)
 firebase.json          # trỏ firestore.rules + firestore.indexes.json + storage.rules cho `firebase deploy`
 firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt) + (status,theme,createdAt)
@@ -229,11 +216,11 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 
 ### Điều hướng (menu dock)
 `NavDock` (góc dưới-phải): nút mở vẫn dáng **cuộn giấy** (CSS thuần) nhưng nội dung là **icon 3 gạch + chữ "MENU"** (trước là chữ thư pháp "Bí" — người dùng không nhận ra là menu). Các mục:
-- **Cây ước nguyện** → `roomOpen=false`, đóng composer/wish (đổi state).
+- **Cây ước nguyện** → đóng composer/wish (đổi state).
 - **Viết điều ước** → `composerOpen=true` (giống bấm bàn thư pháp).
 - **Trải lòng** (số bài cạnh tên, `GET /api/forum/count` count() + CDN 60s, chỉ tải khi mở menu lần đầu) → `router.push('/tam-su')` (diễn đàn Gốc Cây Tâm Sự, xem mục riêng).
 - **Tất cả ước nguyện** (`/dieu-uoc`) · **Điều ước của tôi** (`/tai-khoan`) · **Góc xàm xí** (`/xam-xi`) — route thật, KHÔNG Canvas.
-- **ĐÃ BỎ khỏi menu (11/2026):** Phòng ôn bài + Kỹ năng sống. Thiền viện trên núi vẫn vẽ nhưng **KHÔNG còn bấm được** (`Monastery` bỏ onClick/vùng chạm). Code phòng Rừng Trúc (`FocusRoom`, `FocusHUD`, `PresenceBridge`…) và route `/ky-nang` vẫn giữ (không còn lối vào từ UI; `/ky-nang` vẫn trong sitemap cho SEO). Muốn mở lại: thêm mục vào `ITEMS` của NavDock + trả onClick cho Monastery.
+- **ĐÃ BỎ (11–12/2026):** Phòng ôn bài Rừng Trúc (gỡ hẳn code: FocusRoom, presence `/api/presence` + `sessions`, bàn thờ, `public/room/`) + Kỹ năng sống khỏi menu (route `/ky-nang` vẫn giữ, vẫn trong sitemap cho SEO).
 
 ### Gốc Cây Tâm Sự (diễn đàn `/tam-su`)
 - **Đọc** (ai cũng được): `/tam-su` (server dựng sẵn 15 bài mới nhất làm fallback cho Google; client `ForumView` gọi `GET /api/forum?topic=&sort=new|hot&page=`) · `/tam-su/<no>` ISR 120s + JSON-LD `DiscussionForumPosting` + bản Markdown cho agent.
@@ -244,7 +231,7 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 - **"Bài của tôi"** (`/tam-su?view=cua-toi`, `/api/forum/mine`): so `replyCount` với số đã xem (`markSeen`, localStorage) → nhãn "N mới" trên vé.
 
 ### Thông báo (chuông)
-`NotificationBell` (cạnh nút tài khoản ở trang chủ + góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). Client poll `GET /api/notifications` khi mở trang + mỗi 2 phút lúc tab hiện; `PATCH {id?}` đánh dấu đã đọc. KHÔNG realtime (đỡ đọc Firestore), KHÔNG push/email.
+`NotificationBell` (cạnh nút tài khoản ở trang chủ + góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). **Realtime rẻ**: mỗi lần ghi, `lib/notify` còn chạm doc nhỏ `notifyPing/{uid}` `{at}`; chuông (người ĐÃ đăng nhập) nghe ĐÚNG doc đó bằng `onSnapshot` (`lib/notifyPing`, Firestore client nạp lười — người chưa đăng nhập không bao giờ tải) → đổi thì `GET /api/notifications`. Snapshot đầu bỏ qua (bell tự tải khi mở trang / quay lại tab). Không poll định kỳ. `PATCH {id?}` đánh dấu đã đọc. KHÔNG push/email.
 
 ### Huy hiệu + nhiệm vụ (`lib/badges`, `lib/badgeServer`)
 - `badges/{uid}` = `{ 'mo-loi'?: ts, pioneerNo?, stats: { comments, replies, reactions, hugs, posts, wishes } }`.
@@ -257,9 +244,9 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 `lib/stickers` (8 nhãn dán vẽ bằng ReactionIcon/Icon + chữ thư pháp, `components/ui/Sticker`) dùng ở `WishThread` và hồi âm diễn đàn. Doc chỉ lưu `sticker: <key>` (server chỉ nhận key hợp lệ); có nhãn dán thì chữ được trống. "Biểu cảm" chèn emoji vào CHỮ (là nội dung người dùng, không phải icon giao diện). **GIF chưa có** — cần khoá API GIPHY/Tenor.
 
 ### Điều ước (chính)
-1. **Đọc**: `DataBridge` gọi `subscribeApproved()` (lib/wishes) → `onSnapshot` Firestore `wishes` where `status=='approved'` → `useScene.setWishes`. `WishPapers` đọc `wishes` từ store, render InstancedMesh, vị trí **tất định** theo `anchorFor(id, theme)` (lib/tree, PRNG seed theo id → không nhảy giữa các lần load). Mỗi `theme` = một "zone" (ngọn cành). Dây nối từ ngọn cành (`tipFor`) xuống tờ giấy.
+1. **Đọc (KHÔNG realtime)**: `DataBridge` gọi `loadTreeWishes()` (lib/wishes) → `GET /api/wishes/tree` (Admin SDK, `status=='approved'` `orderBy(createdAt desc)`, **phân trang con trỏ `?before=<ms>`, 50 ước/trang**, CDN 60s + memo 60s) → `useScene.setWishes` sau MỖI trang; trang kế tải khi trình duyệt rảnh, chỉ tới sức chứa cây (mobile 200 / desktop 500). Ước vừa gửi: `Composer` gọi `useScene.addWish` (+ `rememberRecentWish` localStorage 10 phút để tải lại trang vẫn thấy dù CDN chưa có). Client KHÔNG đọc Firestore `wishes`. `WishPapers` đọc `wishes` từ store, render InstancedMesh, vị trí **tất định** theo `anchorFor(id, theme)` (lib/tree, PRNG seed theo id → không nhảy giữa các lần load). Mỗi `theme` = một "zone" (ngọn cành). Dây nối từ ngọn cành (`tipFor`) xuống tờ giấy.
 2. **Ghi**: `Composer` validate client (`validateWish`) → `POST /api/wishes` → server: kiểm theme, `validateWish` (lọc từ), `rateLimit` theo IP. Sau đó đọc header `Authorization: Bearer <ID token>`:
-   - **Có token hợp lệ** (đăng nhập Google/Facebook) → `getAdminAuth().verifyIdToken` → ghi doc `status:'approved'` + `uid` + `author=tên` → **hiện ngay** trên cây, KHỎI chờ duyệt. Ước có `uid` được đánh dấu `verified` (client `subscribeApproved` + `publicWish` chỉ trả boolean, KHÔNG lộ uid) → thẻ đọc + vé `/dieu-uoc` **lấp lánh** (`Sparkles`) để khuyến khích đăng nhập.
+   - **Có token hợp lệ** (đăng nhập Google/Facebook) → `getAdminAuth().verifyIdToken` → ghi doc `status:'approved'` + `uid` + `author=tên` → **hiện ngay** trên cây, KHỎI chờ duyệt. Ước có `uid` được đánh dấu `verified` (`publicWish` chỉ trả boolean, KHÔNG lộ uid) → thẻ đọc + vé `/dieu-uoc` **lấp lánh** (`Sparkles`) để khuyến khích đăng nhập.
    - **Không/ token lỗi** (ẩn danh) → ghi `status:'pending'` như cũ.
 3. **Đếm (minh bạch hàng chờ)**: client KHÔNG đọc được `pending` (rules) và `store.wishes` bị giới hạn `MAX_RENDER` → số liệu lấy từ `GET /api/wishes/stats` (count aggregation, server). `DataBridge` poll 60s → `useScene.stats` → `WishStats` (dưới tiêu đề) + dòng "hiện có M điều ước đang chờ" trong `Composer` khi ẩn danh. Gửi xong `bumpStats()` cộng tạm (optimistic), toast ẩn danh báo **vị trí trong hàng chờ** (= pending + 1); lần poll sau tự sửa số.
    - Lọc từ + rate-limit GIỮ NGUYÊN cho cả hai (auto-approve chỉ bỏ qua hàng chờ tay).
@@ -273,12 +260,12 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 
 9. **Trang chi tiết + chia sẻ** (`/dieu-uoc/[no]`): server đọc theo `no` (Admin SDK) → ISR. Link chia sẻ = `https://cayuocnguyen.io.vn/dieu-uoc/<no>`; ứng dụng thứ 3 đọc `og:*`/`twitter:*` + ảnh `opengraph-image` riêng (skin + dấu Đã đạt). Lối vào: "Mở trang · chia sẻ" ở WishCard và vé `/dieu-uoc`, "Trang điều ước" ở `/tai-khoan`.
 
-10. **Cảm xúc**: `Reactions` POST `/api/reactions` → transaction (doc `reactions/{uid}` + `reactions.<kind>` ±1 trên điều ước) → client cập nhật số ngay; cây nhận số mới qua onSnapshot. Trang chi tiết (ISR) KHÔNG revalidate theo cảm xúc (số có thể cũ ≤5 phút cho người khác).
+10. **Cảm xúc**: `Reactions` POST `/api/reactions` → transaction (doc `reactions/{uid}` + `reactions.<kind>` ±1 trên điều ước) → client cập nhật số ngay; cây thấy số mới ở lần tải trang sau (cache 60s). Trang chi tiết (ISR) KHÔNG revalidate theo cảm xúc (số có thể cũ ≤5 phút cho người khác).
 11. **Khoá tài khoản** (`/admin` → Người dùng): Auth `disabled` + thu hồi phiên. Mọi đường GHI gọi `viewerFromRequest(req, true)` / `verifyIdToken(token, true)` → tài khoản bị khoá bị từ chối ngay (POST điều ước trả 403); đường đọc không kiểm (đỡ 1 lượt gọi Auth).
 
 **Đăng nhập (Google/Facebook):** `AuthBridge` (`onAuthStateChanged`) → `useScene.user`. `Composer` hiện nút đăng nhập Google/đăng xuất (nút Facebook **tạm ẩn** vì provider Facebook chưa bật trên Firebase — `signInFacebook` vẫn giữ trong `lib/auth.ts`); khi gửi, đính `getIdToken()` vào header. Client KHÔNG bao giờ tự ghi Firestore — server `verifyIdToken` mới là nơi quyết định `approved`.
 
-Chưa cấu hình Firebase: `getDb()`/`getAuthClient()` trả null → dùng `SEED_WISHES`, Composer ẩn nút đăng nhập; `/api/wishes` trả 503 gọn; `/api/wishes/list` phân trang SEED trong JS.
+Chưa cấu hình Firebase: `loadAuth()`/`loadDb()` trả null, `/api/wishes/tree` trả `SEED_WISHES`, Composer ẩn nút đăng nhập; `/api/wishes` trả 503 gọn; `/api/wishes/list` phân trang SEED trong JS.
 
 ### Thời tiết
 KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi phút: `skyPhase()` (giờ VN, `?sky=` ghi đè để xem thử; `?wx=clear|cloud|rain|night` ép thời tiết cảnh cây để QA) = night → `'night'`, còn lại dùng `randomDayWeather()` (random lúc vào trang, đổi lại sau 15') → `useScene.setCond(cond)` + **`windRef.target = randomWind(cond)`** (lib/runtime). `useCondition()` = `cond`. `WeatherPanel` chỉ hiện icon + giờ VN. `SkyBackdrop`/`SceneEnv` đọc điều kiện đổi nền trời, đèn, fog, bật/tắt mưa. Màu trời/núi xa/mây/biển mây đi qua `lib/skyPalette` (`skyUniforms`, SceneEnv lerp mỗi frame → đổi thời tiết chuyển mượt, không tạo lại material).
@@ -287,16 +274,6 @@ KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi ph�
 `SceneEnv` mỗi frame ease `windRef.current → windRef.target`. Các thành phần đọc `windRef.current`:
 - Cỏ/cỏ lau/trúc: **GPU** — `makeWindMaterial(...).tick(time, wind)` chỉ set 1 uniform/frame (vertex shader uốn đỉnh). Đây là lý do cỏ dày vẫn mượt mobile.
 - DecorPapers/WishPapers/Blossoms/Dew/Critters: cập nhật ma trận/điểm bằng JS (số lượng nhỏ, giảm theo mobile).
-
-### Phòng Rừng Trúc / presence (thiền viện)
-Bấm **thiền viện** (`Monastery`, trên đỉnh núi xa) → `useScene.setRoomOpen(true)`. `WishTreeCanvas` ẩn cảnh cây (`<group visible={!roomOpen}>`, KHÔNG unmount) và bật `<FocusRoom active>`; `CameraRig` nhận `disabled={roomOpen}` (ngừng ghi camera) để `RoomCamera` tiếp quản. Cảnh phòng = MAP ĐI DẠO (bán kính 22m): sân giữa có vòng người ngồi thiền, bàn thờ đá ở hậu cảnh, ao sen, rừng trúc thành khóm + bụi cây/dương xỉ Poly Haven; nhân vật của mình đi lại (Player) + (HUD HTML) đồng hồ flip, Pomodoro, bảng bàn thờ. Vị trí nhân vật CHỈ ở client (không gửi presence) — người khác vẫn thấy mình ngồi ở ghế.
-
-Presence (giống mô hình điều ước: **client đọc, server ghi**):
-1. **Ghi**: `PresenceBridge` (chỉ khi `roomOpen`) gửi `heartbeat` ngay + mỗi `HEARTBEAT_MS` (28s) → `POST /api/presence` → Admin SDK `set` doc `sessions/{clientId}` với `lastSeen=serverTimestamp` (và `joinedAt` CHỈ khi doc chưa tồn tại). Đóng tab/ẩn tab → `navigator.sendBeacon('/api/presence', {action:'leave'})` (route đọc cả body `text/plain`).
-2. **Đọc**: `subscribeSessions` (`lib/presence`) `onSnapshot(query(sessions, orderBy('lastSeen','desc'), limit(40)))` (index đơn trường, không cần composite) → lọc client `now - lastSeen < STALE_MS` (65s, ẩn "ma" khi đóng tab cứng) + sort theo `joinedAt` → chỉ `useScene.setSessions` khi chữ ký danh sách đổi. `Meditators` render avatar instanced; **đồng hồ phiên = `now - joinedAt` tính ở client mỗi giây** (0 ghi Firestore).
-3. **Danh tính ẩn danh**: `clientId = crypto.randomUUID()` + `nickname` lưu `localStorage` (KHÔNG dùng Auth). Avatar của mình tô vàng (`isSelf`).
-
-Chưa cấu hình Firebase: `getDb()` null → `subscribeSessions` trả về 1 phiên "self" cục bộ (vẫn vào phòng được); `/api/presence` trả 503 gọn.
 
 ## 5. Hiệu năng mobile (nguyên tắc CỐT LÕI)
 
@@ -322,9 +299,9 @@ Chưa cấu hình Firebase: `getDb()` null → `subscribeSessions` trả về 1 
   funnyNote?: string,    // chỉ khi status 'funny': lí do không duyệt RIÊNG (admin ghi), hiện công khai ở /xam-xi
   funnyGroup?: string,   // id "bộ xàm xí" (funnyCollections) -> không có funnyNote thì dùng lí do chung của bộ
   commentCount: number, reportCount: number,
-  progress?: 'trying'|'achieved', // CHÍNH người viết tự đánh dấu ở /tai-khoan (thiếu = trying); publicWish/subscribeApproved chỉ trả `achieved` boolean
+  progress?: 'trying'|'achieved', // CHÍNH người viết tự đánh dấu ở /tai-khoan (thiếu = trying); publicWish chỉ trả `achieved` boolean
   achievedAt?: serverTimestamp,   // khi đánh dấu achieved (xoá khi về trying)
-  reactions?: { heart?: n, clover?: n, star?: n }, // số cảm xúc (publicWish/subscribeApproved trả số, không lộ ai thả)
+  reactions?: { heart?: n, clover?: n, star?: n }, // số cảm xúc (publicWish trả số, không lộ ai thả)
   skin?: WishSkinKey,             // giao diện trang /dieu-uoc/[no] do chủ nhân chọn (chỉ có hiệu lực khi có uid; publicWish trả `skin`)
   frame?: WishFrameKey,           // khung trang trí (lib/wishFrames) — như skin: chủ nhân chọn, chỉ có hiệu lực khi có uid; hiện ở trang chi tiết + thẻ đọc trên cây + vé /dieu-uoc (bản thu nhỏ: chỉ viền + góc)
   flagged?: boolean,     // true = TỰ ẩn do đủ báo cáo (status về pending), chờ admin
@@ -344,7 +321,7 @@ Chưa cấu hình Firebase: `getDb()` null → `subscribeSessions` trả về 1 
 { wishNo: number }  // số lớn nhất đã cấp
 ```
 `comments`, `reports`, `meta` KHÔNG có rule → client không đọc/ghi được (mọi thứ qua API + Admin SDK).
-Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'`; `write:false` (mọi ghi qua Admin SDK). Query realtime của cây **không orderBy** (tránh composite index) — sort theo `createdAt` ở client. **Ngoại lệ:** trang `/dieu-uoc` phân trang ở server (`/api/wishes/list`) DÙNG `orderBy('createdAt')` + `where` → cần composite index, khai báo ở `firestore.indexes.json` (xem Gotchas).
+Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'` (hiện KHÔNG còn client nào đọc — giữ cho bản cũ đang cache); `write:false` (mọi ghi qua Admin SDK). Cây (`/api/wishes/tree`) và trang `/dieu-uoc` (`/api/wishes/list`) đều phân trang ở server, DÙNG `orderBy('createdAt')` + `where` → cần composite index, khai báo ở `firestore.indexes.json` (xem Gotchas).
 
 ### Firestore `forumPosts` (Gốc Cây Tâm Sự) + `forumReports` + `notifications`
 
@@ -367,17 +344,6 @@ meta/counters.postNo, .pioneers  // số #N bài, số huy hiệu Người Mở 
 wishes/{id}/comments/{id}.sticker?  // nhãn dán bình luận điều ước
 ```
 Client không có rule đọc → mọi thứ qua API (Admin SDK).
-
-### Firestore `sessions` (presence phòng Rừng Trúc)
-
-```ts
-// doc id = clientId
-{ clientId: string, name: string(<=24),
-  joinedAt: serverTimestamp,  // đặt 1 lần -> đếm giờ phiên ở client
-  lastSeen: serverTimestamp,  // cập nhật mỗi heartbeat -> lọc staleness 65s
-  pomo?: { phase: 'focus'|'break'|'idle', endsAt: number } }  // (tuỳ chọn, chưa broadcast)
-```
-Rules: `read: if true` (không chứa PII), `write: false` (ghi qua `/api/presence`). Đọc `orderBy(lastSeen) limit(40)` → lọc staleness + sort ở client. Lượng ghi ≈ N người × 1 ghi/28s; đồng hồ giây = client tính từ `joinedAt` → 0 ghi. (Tuỳ chọn dọn ghost: Firestore TTL trên `lastSeen`.)
 
 ## 7. Biến môi trường (`.env.local`, mẫu `.env.local.example`)
 
@@ -413,7 +379,11 @@ Vercel: import `.env.local` khi tạo project.
 - **Xem thử lấp lánh khi dev**: chưa có `.env.local` (không Firebase) thì chỉ có `SEED_WISHES`; ở `NODE_ENV !== 'production'` các tờ mẫu #1, #4, #7 được đặt `verified: true` để thấy hiệu ứng `Sparkles`. Prod luôn false.
 - **Trang cuộn được**: `html, body { overflow: hidden }` (cho Canvas 3D) → mọi trang nội dung dài (`/dieu-uoc`, `/ky-nang`, `/admin`, trang pháp lý) phải tự có khung `position: fixed; inset: 0; overflow-y: auto`, nếu không sẽ KHÔNG cuộn được.
 - **Canvas SSR**: phải `dynamic(..., { ssr:false })` từ client component (HomeClient). Không import trực tiếp ở server component.
-- **Chim Lạc**: `public/chim-lac.jpg` là ảnh ĐEN/nền TRẮNG; nền trắng được bỏ bằng `mix-blend-mode: multiply` (xem `.composer-head .lac`, `.lac-watermark` trong globals.css, dùng ở `LacBird.tsx`). Muốn đổi màu chim cần CSS filter. Lưu ý: ẢNH OG/favicon KHÔNG dùng file này (chim Lạc vẽ lại bằng SVG silhouette vì satori không hỗ trợ `mix-blend-mode` để bỏ nền trắng).
+- **Firebase client: chỉ Auth + 1 doc chuông, đều nạp LƯỜI**: `lib/firebase.client.ts` chỉ import tĩnh `firebase/app`; Auth (~36KB gz) qua `loadAuth()`, Firestore (~170KB gz) qua `loadDb()` CHỈ khi đã đăng nhập (chuông `notifyPing`). Mọi dữ liệu khác qua API route. **ĐỪNG** `import { ... } from 'firebase/firestore' | 'firebase/auth'` (giá trị, không phải `import type`) ở file client — sẽ kéo cả SDK vào JS ban đầu. Kiểm tra: `npm run build` rồi `grep -l "WebChannel\|identitytoolkit"` trên các chunk liệt kê trong `.next/server/app/<trang>.html` → phải rỗng.
+- **Popup đăng nhập phải mở NGAY trong cú bấm**: Safari/iOS chặn popup mở sau một `await`. Auth nạp lười nên `signInGoogle` dùng `authIfLoaded()` (đồng bộ; AuthBridge nạp sẵn lúc vào trang) để gọi `signInWithPopup` không qua `await`. Nơi gọi `signInGoogle()` cũng KHÔNG được `await` thứ gì trước nó.
+- **Cây KHÔNG realtime (đỡ phí đọc)**: `/api/wishes/tree` 50 ước/trang + CDN 60s → lượt đọc Firestore tính theo lần HẾT CACHE, không theo người xem (URL trang sau suy ra từ trang trước nên cũng trùng giữa người xem). Muốn ước người khác hiện nhanh hơn thì giảm `s-maxage`, ĐỪNG quay lại onSnapshot ở client.
+- **Ảnh tĩnh nhẹ**: `app/icon.png` (192px) + `app/apple-icon.png` là PNG palette (sharp `png({palette:true})`), chim Lạc là `public/chim-lac.webp` (~9KB). Thêm ảnh mới → nén trước (webp/palette), đừng commit PNG/JPG gốc nặng.
+- **Chim Lạc**: `public/chim-lac.webp` là ảnh ĐEN/nền TRẮNG; nền trắng được bỏ bằng `mix-blend-mode: multiply` (xem `.composer-head .lac`, `.lac-watermark` trong globals.css, dùng ở `LacBird.tsx`). Muốn đổi màu chim cần CSS filter. Lưu ý: ẢNH OG/favicon KHÔNG dùng file này (chim Lạc vẽ lại bằng SVG silhouette vì satori không hỗ trợ `mix-blend-mode` để bỏ nền trắng).
 - **Ảnh OG + icon sinh động (next/og)**: `app/opengraph-image.tsx` vẽ bằng satori — chỉ hỗ trợ flexbox + inline-style + `<svg>` cơ bản (KHÔNG `mix-blend-mode`, gradient text, filter…). Chữ Việt có dấu cần **nhúng font TTF** đọc bằng `readFile(join(process.cwd(),'app/_fonts/...'))` — font mặc định Geist thiếu dấu. Đổi tiêu đề/khẩu hiệu thì sửa trực tiếp trong file; test bằng `curl localhost:3000/opengraph-image -o og.png`. **Ảnh OG trang chủ phải giữ cây + tên trong vùng vuông giữa (x 285–915)**: Google AI/Messenger cắt ô vuông ~136px ở giữa. Nền `public/og/home-scene.jpg` là ảnh chụp cảnh 3D thật ở 1200×630 (Playwright, ẩn UI bằng CSS `body *{visibility:hidden} canvas{visibility:visible}`, nén bằng sharp) — đổi cảnh/cây thì chụp lại. `twitter-image.tsx` chỉ re-export. **Logo**: gốc `public/logo.png` (512×512, cũng là logo trên Google OAuth consent screen — bản 120×120); `app/icon.png` + `app/apple-icon.png` là bản thu nhỏ (xuất bằng `sharp`). Đổi logo → xuất lại cả 3 file. OG nhúng logo dạng data URL (`readFile` → base64) vì satori không đọc đường dẫn tương đối.
 - **Click vs xoay**: `WishPapers`/`CalligraphyDesk` onClick bỏ qua nếu `pointer.moved > 7` (lib/runtime) để không mở khi đang orbit.
 - **Bấm tờ ước nguyện = hộp va chạm VÔ HÌNH, KHÔNG phải mặt giấy**: mặt giấy là `PlaneGeometry` nhỏ + xoay `yaw` ngẫu nhiên → nghiêng cạnh về camera thì raycast trượt → bấm không trúng. Click gắn vào `hitRef` (InstancedMesh `BoxGeometry` to hơn, có chiều sâu, material `opacity:0 depthWrite:false`) đặt CÙNG ma trận với tờ giấy mỗi frame. **KHÔNG** dùng `visible={false}` cho hộp này (raycaster bỏ qua object ẩn). Đổi kích thước tờ giấy thì cân nhắc chỉnh `hitGeo`. **BẮT BUỘC** đặt `hit.boundingSphere = null` trong `useFrame` (vì `instanceMatrix` đổi mỗi frame nhưng `InstancedMesh` chỉ tính boundingSphere lazy 1 lần → kẹt ở gốc toạ độ → raycast loại tia sớm → cả cụm tờ giấy mất click, xem Nhật ký lỗi) + `frustumCulled={false}`.
@@ -422,23 +392,15 @@ Vercel: import `.env.local` khi tạo project.
 - **Đặt vật thể ngoài đỉnh phẳng** (thông, nhà, đá): PHẢI lấy y từ `terrainHeight(x,z)` (`lib/terrain`) nếu không sẽ lơ lửng/chìm vào sườn dốc. Đỉnh phẳng có bán kính `rEdgeAt(ang)` (~6.7–11.3); để vùng cây/cỏ/bàn gọn trong rìa, vật nền (rừng/xóm) đặt từ r≈16 trở ra.
 - **HỆ BÁM ĐẤT ("trọng lực" nhẹ)**: MỌI vật đặt trên đất phải lấy Y từ `groundHeight(x,z)` (KHÔNG hardcode `y=0`). Vật rải trên sườn nên nghiêng theo `slopeQuaternion(x,z,blend)` (quay +Y về pháp tuyến `terrainNormal`, `blend` 0.5–0.6 để nghiêng vừa) cho cảm giác trọng lực tự nhiên. **Tính 1 LẦN lúc dựng cảnh** (bake vào ma trận instance trong `useLayoutEffect`/`useMemo`), KHÔNG gọi mỗi frame → 0 chi phí runtime, an toàn mobile. KHÔNG dùng engine vật lí thật (rapier/cannon) — thừa cho cảnh tĩnh + vi phạm nguyên tắc no-lag.
 - **Cảnh tĩnh phải TẤT ĐỊNH (không đổi giữa các lần load)**: cỏ/cỏ lau/hoa (Meadow), rừng thông (Scenery), tán lá + cành (Foliage), tảng đá (Ground) đều rải bằng `mulberry32(seed)` với **seed cố định**, KHÔNG dùng `Math.random` trực tiếp. `makeRock(seed)` và `makeBranch({rng})` nhận nguồn ngẫu nhiên qua tham số. Đừng thay lại bằng `Math.random` (sẽ làm cảnh nhảy mỗi lần tải).
-- **Đổi cảnh dùng 1 Canvas**: phòng Rừng Trúc KHÔNG mở Canvas thứ hai (tránh 2 WebGL context gây stall mobile). Cảnh cây bị `visible={false}` (KHÔNG unmount → vào lại tức thì) nhưng `useFrame` vẫn chạy; chỉ MỘT camera rig ghi `camera.position` (gate qua `roomOpen`/`disabled`). `Monastery` import `peakCenter` từ `lib/peaks` (KHÔNG từ `Scenery`) để tránh import vòng.
 - **Thiền viện ở xa (~r80)**: glow sprite dùng `sizeAttenuation:false` để giữ kích thước/vùng-chạm ổn định trên màn dù xa; click bỏ qua nếu `pointer.moved > 7` như các onClick khác.
-- **Presence ghi/ma**: heartbeat 28s, ẩn phiên nếu `now-lastSeen ≥ 65s` (lọc ở client). Đóng tab cứng không kịp `leave` → biến mất sau ≤65s. `sendBeacon` gửi `text/plain` nên route `/api/presence` đọc `req.text()` rồi `JSON.parse`. Rate-limit presence nới rộng (`30/phút`, key theo `clientId:ip`) — mặc định 5/10ph sẽ chặn nhầm heartbeat.
-- **Nhãn avatar = sprite canvas, KHÔNG drei `<Html>`**: mỗi avatar 1 `CanvasTexture` vẽ lại **1 lần/giây** (throttle trong `useFrame`) → không tạo DOM/giây/avatar gây jank mobile. Số avatar cap `CAP=24` (dư ẩn).
-- **Raycast trúng vật đang ẩn**: cảnh cây chỉ `visible=false` khi vào phòng (không unmount) và three Raycaster KHÔNG bỏ qua vật ẩn → handler click/hover của CalligraphyDesk, Monastery, WishPapers phải tự `return` khi `roomOpen` (và Shrine khi `!roomOpen`). Thiếu là chạm đất trong phòng mở nhầm bảng viết điều ước. Thêm vật bấm được mới thì nhớ guard.
-- **Asset Poly Haven** (public/room/ + public/scene/, CC0). Mô hình CÂY của Poly Haven là scan hàng trăm MB → KHÔNG dùng cho web; rừng xa tự dựng. Đá: `--simplify-ratio 0.06 --simplify-error 0.01` (boulder_01 không giảm được, đã bỏ). Material có texture thật được tạo trong useMemo rồi component Suspense gắn map vào (không remount mesh): tải qua `api.polyhaven.com/files/<id>`, nén bằng `npx @gltf-transform/cli@4 optimize in.gltf out.glb --compress false --texture-compress webp --texture-size 512 --simplify true --simplify-ratio 0.25`; texture `cwebp`. Model lấy mesh đầu tiên làm instancedMesh (áp matrixWorld vào geometry), chuẩn hoá chiều cao theo bounding box. Tổng ~880KB, chỉ tải khi vào phòng (Suspense).
-- **Phòng đông người không lag**: `subscribeSessions` nghe `orderBy(lastSeen desc) limit(40)` (index đơn trường, tự có) và CHỈ gọi callback khi chữ ký (id|tên|joinedAt|pha pomo) đổi — heartbeat chỉ đổi lastSeen nên không re-render; quét phiên "ma" mỗi 10s. Heartbeat 28s / STALE 65s. Vẽ tối đa 14 người (mobile 9), MÌNH luôn đứng đầu (không bị cắt, ghế cố định góc 0), người khác trượt mượt khi đổi ghế, vòng ghế nới theo số người; nhãn xa >11m ẩn + ngừng vẽ canvas. Đi lại/vái/hiệu ứng chỉ ở client → số người không làm tăng tải.
-- **Chi phí Firestore**: mỗi heartbeat = 1 lượt đọc cho MỌI người đang nghe (≈ N²/28 đọc/giây). Nếu phòng thường xuyên >100 người, cân nhắc gom presence vào 1 doc tổng hợp do server cập nhật khi vào/ra.
+- **Asset Poly Haven** (public/scene/, CC0). Mô hình CÂY của Poly Haven là scan hàng trăm MB → KHÔNG dùng cho web; rừng xa tự dựng. Đá: `--simplify-ratio 0.06 --simplify-error 0.01` (boulder_01 không giảm được, đã bỏ). Material có texture thật được tạo trong useMemo rồi component Suspense gắn map vào (không remount mesh): tải qua `api.polyhaven.com/files/<id>`, nén bằng `npx @gltf-transform/cli@4 optimize in.gltf out.glb --compress false --texture-compress webp --texture-size 512 --simplify true --simplify-ratio 0.25`; texture `cwebp`. Model lấy mesh đầu tiên làm instancedMesh (áp matrixWorld vào geometry), chuẩn hoá chiều cao theo bounding box. Tổng ~880KB, chỉ tải khi vào phòng (Suspense).
 - **Mở bản dev từ điện thoại (LAN)**: Next 16 chặn tài nguyên dev từ hostname lạ → trang kẹt ở màn chờ (JS không chạy). `next.config.ts` có `allowedDevOrigins: ['192.168.*.*', '10.*.*.*']` (chỉ ảnh hưởng dev). Đổi config phải khởi động lại `npm run dev`.
 - **Mực loang phủ hồng cả màn điện thoại**: dải màu nước trong shader Loader đo theo CHIỀU CAO màn hình → màn dọc hẹp bị phủ kín. Giờ: lòng vết trong suốt NGAY sau dải mép hẹp (uniform `lag` ~0.07 dọc / 0.11 ngang, không còn lớp màu vương), canvas mực loang chạy ở NỬA độ phân giải (fbm nhiều lớp full-res làm iPhone tụt khung → khung hồng đứng lâu), màn dọc loang nhanh hơn 20%. Sửa shader thì so thử ở khung dọc 390×844.
 - **Màn chờ lộ nền xám hồng**: nếu báo sceneReady chỉ sau 2 khung hình từ onCreated thì điện thoại mở màn chờ khi asset còn đang tải / shader đang biên dịch (canvas trong suốt → thấy nền #sky). Giờ SceneWarmup chờ asset + compileAsync. Thêm asset mới cho cảnh cây → thêm URL vào SCENE_TEXTURES/ROCK_MODELS để màn chờ đợi nó.
 - **Lá cây (leaves.webp)**: atlas lá Poly Haven KHÔNG dùng thẳng được (dính mẩu cuống/viền xám vì để dán lên model của nó) → lấy ảnh lá ĐƠN + ảnh alpha riêng (`leaves_alpha`, vì diff là JPG không có alpha) rồi ghép bằng `sharp` thành chùm lá trên cành (`scripts/leafcard.cjs`: xoay lá so le dọc cành SVG; khung lá BOXES lấy từ vùng liền của alpha). Muốn đổi kiểu lá: ghép lại atlas 1024×512 (2 ô).
 - **Ánh sáng cảnh cây**: ban ngày (nắng/mây/mưa) mặt trời không thấp hơn 14° và `daylight` ≥ 0.6 (chiều muộn không tối sầm); đêm giữ tối, nhờ TreeLantern rọi gốc cây. Thêm đèn điểm mới thì cân nhắc: mỗi pointLight cộng chi phí cho MỌI material lit trong cảnh.
-- **Nhân vật**: `dt` kẹp 0.1s (máy yếu/fps thấp vẫn đi đúng tốc độ); kẹt >1s thì bỏ đích. Va chạm khóm trúc dùng `setBambooCount` để khớp số khóm Bamboo vẽ (mobile ít hơn).
-- **ESLint**: thêm `components/PresenceBridge.tsx` + `components/ui/FocusHUD.tsx` vào danh sách tắt `set-state-in-effect` (đồng bộ localStorage/timer). Ghi ref trong render bị `react-hooks/refs` chặn → cập nhật ref trong `useEffect`.
 - **Auto-approve do SERVER quyết định, KHÔNG tin client**: client chỉ đính `Authorization: Bearer <ID token>`; `/api/wishes` `verifyIdToken` rồi mới đặt `status:'approved'`. Token sai/hết hạn → tự rớt về `pending`. Đừng để client gửi thẳng `status` (sẽ bị giả mạo). Client vẫn KHÔNG bao giờ ghi Firestore trực tiếp (`firestore.rules` `write:false`).
-- **`/dieu-uoc` cần composite index (ngoại lệ có chủ đích)**: cây dùng query không-orderBy để né index, nhưng phân trang số ở server BẮT BUỘC `orderBy('createdAt')` + `where('status')` [+ `where('theme')`] → 2 composite index trong `firestore.indexes.json`. Tạo bằng `firebase deploy --only firestore:indexes` HOẶC bấm link Console mà Firestore tự gợi ý ở lần query đầu (báo lỗi `FAILED_PRECONDITION`). Thiếu index → `/api/wishes/list` lỗi.
+- **`/dieu-uoc` + cây cần composite index**: phân trang số ở server BẮT BUỘC `orderBy('createdAt')` + `where('status')` [+ `where('theme')`] → 2 composite index trong `firestore.indexes.json`. Tạo bằng `firebase deploy --only firestore:indexes` HOẶC bấm link Console mà Firestore tự gợi ý ở lần query đầu (báo lỗi `FAILED_PRECONDITION`). Thiếu index → `/api/wishes/list` lỗi.
 - **`offset()` của Firestore tính phí cả doc bị skip**: phân trang `/api/wishes/list` dùng `offset((page-1)*PAGE_SIZE)`; trang càng sâu càng tốn đọc. Chấp nhận ở quy mô này; nếu dữ liệu lớn hẳn, đổi sang cursor `startAfter`.
 - **`/dieu-uoc` dùng `useSearchParams` → phải bọc `<Suspense>`** (Next App Router yêu cầu) — đã bọc trong `app/dieu-uoc/page.tsx`. Trang này KHÔNG mount Canvas (giống `/ky-nang`) để nhẹ pin. `WishesView.tsx` được thêm vào danh sách tắt `set-state-in-effect` trong `eslint.config.mjs` (đặt `loading` đồng bộ khi đổi `page`/`theme` — pattern fetch giống `app/admin/page.tsx`).
 - **Bình luận/báo cáo/số thứ tự KHÔNG cần index mới**: `no ==` (đơn), `status == + keywords array-contains` (index merging), ngày = range trên `createdAt` dùng lại index (status[,theme],createdAt), báo cáo admin chỉ `orderBy createdAt` rồi lọc `resolved` trong bộ nhớ, resolve dùng 2 điều kiện `==`. Giữ như vậy khi sửa — thêm `orderBy` khác field sẽ đòi composite index.

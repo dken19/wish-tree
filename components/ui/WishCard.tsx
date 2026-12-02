@@ -134,7 +134,11 @@ export default function WishCard() {
           <WishThread
             key={openWish.id}
             wishId={openWish.id}
-            onCount={(c) => setCount({ id: openWish.id, n: c })}
+            onCount={(c) => {
+              setCount({ id: openWish.id, n: c })
+              // cây không realtime: giữ số bình luận mới trong store
+              if (c !== openWish.commentCount) useScene.getState().patchWish(openWish.id, { commentCount: c })
+            }}
           />
         )}
       </div>

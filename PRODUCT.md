@@ -19,7 +19,7 @@ Cây Ước Nguyện (cayuocnguyen.io.vn) là trang web miễn phí, phi lợi n
 - Phong tục treo điều ước của người Việt: giấy đỏ, thư pháp, chim Lạc, đèn trời. Không phải thiệp chúc kiểu phương Tây.
 - Cây 3D sống theo thời tiết Hà Nội thật (gió, mưa, ngày/đêm); điều ước hiện lên cây ngay khi được đăng.
 - Cộng đồng ẩn danh mà an toàn: viết ước không cần tài khoản; có lọc từ, duyệt tay cho ước ẩn danh, bình luận và báo cáo dành cho người đăng nhập Google.
-- Góc học tập đi kèm: phòng ôn bài Rừng Trúc (Pomodoro, thấy nhau qua avatar) và trang Kỹ năng sống.
+- Góc đi kèm: trang Kỹ năng sống (không còn trên menu).
 
 ## Operating Context
 
@@ -37,7 +37,7 @@ Cây Ước Nguyện (cayuocnguyen.io.vn) là trang web miễn phí, phi lợi n
 ## Brand Commitments
 
 - Tên app "Cây Ước Nguyện", tiêu đề viết thư pháp (Dancing Script). Tên trên trang `/gioi-thieu` phải khớp tên đăng ký Google OAuth.
-- Giấy ước màu đỏ, chim Lạc Đông Sơn (`public/chim-lac.jpg`), logo `public/logo.png`.
+- Giấy ước màu đỏ, chim Lạc Đông Sơn (`public/chim-lac.webp`), logo `public/logo.png`.
 - Các trang nội dung có nền đèn trời đổi theo 4 mốc giờ Việt Nam (bình minh, trưa, hoàng hôn, đêm tối) — người dùng chỉ định.
 - Người dùng muốn giao diện không mang dấu hiệu "AI slop" (card đổ bóng giống nhau, gradient trang trí, emoji làm icon).
 

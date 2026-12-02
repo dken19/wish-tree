@@ -8,14 +8,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Gốc Cây Tâm Sự (forumPosts + replies/hugs), forumReports, notifications, badges: KHÔNG có rule đọc
-    // -> mặc định cấm client; mọi đọc/ghi qua API route (Admin SDK).
-
-    // Phiên online phòng Rừng Trúc: ai cũng đọc được (không chứa PII).
-    // Mọi ghi đi qua /api/presence (Admin SDK) -> bỏ qua rules này.
-    match /sessions/{id} {
-      allow read: if true;
+    // "Chuông" realtime: lib/notify chạm notifyPing/{uid} khi có thông báo mới; chỉ CHÍNH chủ đọc
+    // (NotificationBell nghe onSnapshot -> gọi /api/notifications). Không chứa nội dung.
+    match /notifyPing/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
+
+    // Gốc Cây Tâm Sự (forumPosts + replies/hugs), forumReports, notifications, badges: KHÔNG có rule đọc
+    // -> mặc định cấm client; mọi đọc/ghi qua API route (Admin SDK).
   }
 }

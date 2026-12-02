@@ -31,8 +31,6 @@ const eslintConfig = defineConfig([
       "components/ui/Toast.tsx",
       "app/admin/page.tsx",
       "app/dieu-uoc/WishesView.tsx",
-      "components/PresenceBridge.tsx",
-      "components/ui/FocusHUD.tsx",
     ],
     rules: { "react-hooks/set-state-in-effect": "off" },
   },

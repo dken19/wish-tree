@@ -2,7 +2,6 @@
 import { create } from 'zustand'
 import type { Condition } from '@/lib/weather'
 import type { Wish } from '@/lib/wishes'
-import type { Session } from '@/lib/presence'
 import type { AuthUser } from '@/lib/auth'
 
 export type WishStats = { approved: number; pending: number }
@@ -15,6 +14,10 @@ type SceneState = {
   // Điều ước
   wishes: Wish[]
   setWishes: (w: Wish[]) => void
+  /** Ước vừa gửi (đã duyệt) -> treo ngay lên cây, không chờ tải lại. */
+  addWish: (w: Wish) => void
+  /** Sửa 1 ước trên cây sau khi mình thả cảm xúc / bình luận (cây không realtime -> tự cập nhật số). */
+  patchWish: (id: string, patch: Partial<Wish>) => void
   openWish: Wish | null
   setOpenWish: (w: Wish | null) => void
   /** Số điều ước trên cây (approved) + đang chờ duyệt (pending) — từ /api/wishes/stats. null = chưa tải. */
@@ -22,28 +25,6 @@ type SceneState = {
   setStats: (s: WishStats | null) => void
   /** Cộng tạm (optimistic) ngay sau khi gửi, trước lần poll kế tiếp. */
   bumpStats: (status: 'approved' | 'pending') => void
-
-  // Phòng Rừng Trúc (thiền viện)
-  roomOpen: boolean
-  setRoomOpen: (v: boolean) => void
-  /** Trò vái tượng (phòng Rừng Trúc): đang mở bàn thờ (camera bay tới tượng + bảng Vái). */
-  shrineOpen: boolean
-  setShrineOpen: (v: boolean) => void
-  /** Tăng mỗi lần bấm Vái -> cảnh 3D cúi camera + khói hương + chuông. */
-  bowNonce: number
-  bow: () => void
-  /** Nhân vật đang đứng gần bàn thờ (hiện nút Vái tượng). */
-  nearShrine: boolean
-  setNearShrine: (v: boolean) => void
-  /** Hết hạn buff "được chúc phúc" (ms), 0 = không có. */
-  blessedUntil: number
-  setBlessedUntil: (ms: number) => void
-  sessions: Session[]
-  setSessions: (s: Session[]) => void
-  bots: Session[] // người "ảo" ngồi học sẵn (tương tác, không phải presence thật)
-  setBots: (b: Session[]) => void
-  nickname: string
-  setNickname: (n: string) => void
 
   // Đăng nhập (Google/Facebook) — null = ẩn danh
   user: AuthUser | null
@@ -72,30 +53,24 @@ export const useScene = create<SceneState>((set) => ({
   setCond: (cond) => set({ cond }),
 
   wishes: [],
-  setWishes: (w) => set({ wishes: w }),
+  setWishes: (w) =>
+    // giữ ước vừa thêm tay nếu danh sách tải về (cache) chưa có nó
+    set((s) => {
+      const have = new Set(w.map((x) => x.id))
+      return { wishes: [...s.wishes.filter((x) => x.local && !have.has(x.id)), ...w] }
+    }),
+  patchWish: (id, patch) =>
+    set((s) => ({
+      wishes: s.wishes.map((x) => (x.id === id ? { ...x, ...patch } : x)),
+      openWish: s.openWish?.id === id ? { ...s.openWish, ...patch } : s.openWish,
+    })),
+  addWish: (w) => set((s) => ({ wishes: [{ ...w, local: true }, ...s.wishes.filter((x) => x.id !== w.id)] })),
   openWish: null,
   setOpenWish: (w) => set({ openWish: w }),
   stats: null,
   setStats: (st) => set({ stats: st }),
   bumpStats: (status) =>
     set((s) => (s.stats ? { stats: { ...s.stats, [status]: s.stats[status] + 1 } } : {})),
-
-  roomOpen: false,
-  setRoomOpen: (v) => set(v ? { roomOpen: true } : { roomOpen: false, shrineOpen: false }),
-  shrineOpen: false,
-  setShrineOpen: (v) => set({ shrineOpen: v }),
-  bowNonce: 0,
-  bow: () => set((s) => ({ bowNonce: s.bowNonce + 1 })),
-  nearShrine: false,
-  setNearShrine: (v) => set({ nearShrine: v }),
-  blessedUntil: 0,
-  setBlessedUntil: (ms) => set({ blessedUntil: ms }),
-  sessions: [],
-  setSessions: (s) => set({ sessions: s }),
-  bots: [],
-  setBots: (b) => set({ bots: b }),
-  nickname: '',
-  setNickname: (n) => set({ nickname: n }),
 
   user: null,
   setUser: (u) => set({ user: u }),

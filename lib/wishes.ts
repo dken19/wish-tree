@@ -1,17 +1,9 @@
-// Lớp dữ liệu điều ước: kiểu dữ liệu, dữ liệu seed, và subscribe realtime.
-import {
-  collection,
-  limit,
-  onSnapshot,
-  query,
-  where,
-} from 'firebase/firestore'
-import { getDb } from './firebase.client'
+// Lớp dữ liệu điều ước: kiểu dữ liệu, dữ liệu seed, và tải ước cho cây (/api/wishes/tree).
 import type { ThemeKey } from './themes'
-import { readCounts, type ReactionCounts } from './reactions'
-import { readWishImage, type WishImage } from './wishMeta'
-import { isWishFrame, type WishFrameKey } from './wishFrames'
-import { isWishSkin, type WishSkinKey } from './wishSkins'
+import type { ReactionCounts } from './reactions'
+import type { WishImage } from './wishMeta'
+import type { WishFrameKey } from './wishFrames'
+import type { WishSkinKey } from './wishSkins'
 
 export type WishStatus = 'pending' | 'approved' | 'rejected' | 'funny' | 'private'
 
@@ -28,6 +20,7 @@ export type Wish = {
   achieved?: boolean // người viết tự đánh dấu "Đã đạt được" (/tai-khoan)
   image?: WishImage | null // ảnh đính kèm (chỉ người đăng nhập)
   frame?: WishFrameKey | null // khung trang trí do chủ nhân chọn (chỉ người đăng nhập)
+  local?: boolean // client tự thêm ngay sau khi gửi (chưa có trong danh sách tải về)
   skin?: WishSkinKey | null // giao diện do chủ nhân chọn (chỉ người đăng nhập) -> thẻ đọc + vé danh sách + trang chi tiết
 }
 
@@ -69,60 +62,66 @@ export const SEED_WISHES: Wish[] = ([
   ...(process.env.NODE_ENV !== 'production' && i === 3 ? { achieved: true } : {}),
 }))
 
-const MAX_RENDER =
-  typeof window !== 'undefined' &&
-  (matchMedia('(pointer:coarse)').matches || window.innerWidth < 760)
-    ? MAX_RENDER_MOBILE
-    : MAX_RENDER_DESKTOP
+// Ước mình vừa gửi (đã hiện ngay): nhớ ~10 phút ở localStorage để tải lại trang vẫn thấy,
+// dù /api/wishes/tree còn cache CDN 60s chưa có nó.
+const RECENT_KEY = 'wt:recentWishes'
+const RECENT_MS = 10 * 60_000
+
+function readRecent(): Wish[] {
+  try {
+    const arr = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as Wish[]
+    return Array.isArray(arr) ? arr.filter((w) => Date.now() - w.createdAt < RECENT_MS) : []
+  } catch {
+    return []
+  }
+}
+
+/** Ghi nhớ ước vừa gửi (đã duyệt) để gộp vào lần tải sau. */
+export function rememberRecentWish(w: Wish) {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify([w, ...readRecent()].slice(0, 10)))
+  } catch {
+    /* hết chỗ / chế độ riêng tư -> bỏ qua */
+  }
+}
+
+type ApiWish = Omit<Wish, 'author' | 'no' | 'theme'> & { author?: string | null; no?: number | null; theme: string }
 
 /**
- * Đăng ký nhận các điều ước đã duyệt (realtime).
- * - Có Firebase: onSnapshot collection `wishes` (status == approved).
- * - Chưa cấu hình: trả về dữ liệu seed một lần.
- * Trả về hàm hủy đăng ký.
+ * Tải điều ước đã duyệt cho cây (KHÔNG realtime): GET /api/wishes/tree theo TRANG (50 ước/trang,
+ * cache CDN 60s). Gọi `onList` sau MỖI trang (cây có giấy ngay từ trang đầu), rồi tải trang kế
+ * khi trình duyệt rảnh — chỉ tới khi đủ sức chứa của cây (mobile 200 / desktop 500) hoặc hết ước.
+ * Không cần Firestore SDK ở client. Lỗi trang đầu -> seed. Gộp thêm ước mình vừa gửi (localStorage).
+ * Trả hàm huỷ.
  */
-export function subscribeApproved(cb: (wishes: Wish[]) => void): () => void {
-  const db = getDb()
-  if (!db) {
-    cb(SEED_WISHES)
-    return () => {}
-  }
-  // Chỉ lọc theo status (equality) -> không cần composite index.
-  // Sắp xếp mới nhất trước ở client.
-  const q = query(
-    collection(db, 'wishes'),
-    where('status', '==', 'approved'),
-    limit(MAX_RENDER)
-  )
-  return onSnapshot(
-    q,
-    (snap) => {
-      const list: Wish[] = snap.docs
-        .map((d) => {
-          const data = d.data() as Record<string, unknown>
-          const ts = data.createdAt as { toMillis?: () => number } | undefined
-          return {
-            id: d.id,
-            text: String(data.text ?? ''),
-            theme: data.theme as ThemeKey,
-            author: data.author ? String(data.author) : undefined,
-            createdAt: ts?.toMillis ? ts.toMillis() : 0,
-            no: typeof data.no === 'number' ? data.no : undefined,
-            commentCount: typeof data.commentCount === 'number' ? data.commentCount : 0,
-            verified: typeof data.uid === 'string' && data.uid.length > 0,
-            achieved: data.progress === 'achieved',
-            reactions: readCounts(data.reactions),
-            image: readWishImage(data.image),
-            frame: typeof data.uid === 'string' && data.uid && isWishFrame(data.frame) ? data.frame : null,
-            skin: typeof data.uid === 'string' && data.uid && isWishSkin(data.skin) ? data.skin : null,
-          }
-        })
-        .sort((a, b) => b.createdAt - a.createdAt)
-      cb(list)
-    },
-    (err) => {
-      console.error('subscribeApproved error, fallback to seed', err)
-      cb(SEED_WISHES)
+export function loadTreeWishes(onList: (wishes: Wish[]) => void): () => void {
+  let cancelled = false
+  const max =
+    matchMedia('(pointer:coarse)').matches || window.innerWidth < 760 ? MAX_RENDER_MOBILE : MAX_RENDER_DESKTOP
+  const idle = (fn: () => void) =>
+    'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 500)
+
+  async function page(before: number | null, acc: Wish[]) {
+    let j: { items: ApiWish[]; next: number | null }
+    try {
+      const r = await fetch(`/api/wishes/tree${before ? `?before=${before}` : ''}`)
+      if (!r.ok) throw new Error(String(r.status))
+      j = await r.json()
+    } catch (e) {
+      console.error('loadTreeWishes lỗi', e)
+      if (!acc.length && !cancelled) onList(SEED_WISHES)
+      return
     }
-  )
+    if (cancelled) return
+    const list = acc.concat(
+      j.items.map((w) => ({ ...w, theme: w.theme as ThemeKey, author: w.author ?? undefined, no: w.no ?? undefined }))
+    )
+    const have = new Set(list.map((w) => w.id))
+    onList([...readRecent().filter((w) => !have.has(w.id)), ...list].slice(0, max))
+    if (j.next && list.length < max) idle(() => !cancelled && page(j.next, list))
+  }
+  page(null, [])
+  return () => {
+    cancelled = true
+  }
 }

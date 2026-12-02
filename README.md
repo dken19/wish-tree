@@ -34,7 +34,6 @@ Xây bằng **Next.js (App Router) + React Three Fiber + Firebase Firestore**.
 - **Huy hiệu + nhiệm vụ**: 50 người đầu tiên đăng bài nhận **Người Mở Lời** (CTA đầu trang Trải lòng có thanh suất còn lại); thêm 5 huy hiệu mở bằng nhiệm vụ (hồi âm, viết bài, bình luận, thả cảm xúc/ôm, treo ước). Huy hiệu hiện cạnh tên khi bình luận/hồi âm/đăng bài và trên trang cá nhân (kèm tiến độ từng nhiệm vụ).
 - **Nhãn dán** (Ôm cái nào, Cố lên nha, Mong ước thành…) + biểu cảm nhanh trong bình luận điều ước và hồi âm.
 - **Kỹ năng sống** (`/ky-nang`): trang dạy kỹ năng cơ bản cho học sinh theo 4 nhóm — **nấu nướng** (nấu cơm, luộc rau, mì trứng, an toàn bếp…), **trồng trọt** (rau mầm, giá đỗ, hành lá, rau ban công…), **chụp ảnh** (bố cục 1/3, ánh sáng, chụp điện thoại…) và **chăm sóc da** (rửa mặt, chống nắng, da mụn…). Mỗi bài có ảnh minh hoạ (Wikimedia Commons) + nguồn tham khảo uy tín (Wikipedia, không quảng cáo). Sửa nội dung ở `lib/skills.ts`.
-- **Thiền viện → phòng Rừng Trúc**: chạm thiền viện trên đỉnh núi xa để vào một cảnh rừng trúc 3D, cùng nhau ôn bài/làm việc. Thấy nhau qua avatar người thiền, **đồng hồ phiên** hiện trên đầu; có **đồng hồ flip** và **hẹn giờ Pomodoro** (25/5, 50/10). Presence realtime ẩn danh (không cần đăng nhập). Phòng là **một map để đi dạo**: chạm xuống đất (máy tính: WASD/mũi tên) cho nhân vật đi; có ao sen, rừng trúc, bụi cây (asset CC0 Poly Haven). Cảnh cây ước dùng đất cỏ, vỏ cây và đá scan từ Poly Haven (CC0); cỏ phủ kín đồi, có đèn đá cạnh gốc cây rọi sáng khi trời tối. **Bàn thờ đá**: đi tới tượng, **vái 3 lần** để nhận một lời chúc trong ngày và hiệu ứng "được chúc phúc" 60 phút (hạt sáng vàng quanh nhân vật).
 
 ## Cho AI agent / trợ lý AI
 
@@ -60,7 +59,7 @@ npm run dev                        # http://localhost:3000
 2. Lấy config web app → điền các biến `NEXT_PUBLIC_FIREBASE_*`.
 3. Vào *Project settings > Service accounts > Generate new private key* → điền `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`.
 4. (Tuỳ chọn) `ADMIN_EMAILS` — email Google được vào `/admin` (phân tách dấu phẩy; mặc định `khuctruonghuy2000@gmail.com`). `ADMIN_SECRET` vẫn dùng được làm mã dự phòng cho API.
-5. Triển khai security rules: nội dung trong `firestore.rules` (client đọc bản `approved` của `wishes` + đọc `sessions`; mọi ghi qua Admin SDK) và `storage.rules` (client không đọc/ghi Storage; upload chỉ qua API: đăng nhập, ≤4 MB, ≤10 ảnh/giờ, nén lại WebP). Deploy: `firebase deploy --only firestore:indexes,firestore:rules,storage --project <id>` (Storage cần gói Blaze, bucket vùng US để có hạn mức miễn phí).
+5. Triển khai security rules: nội dung trong `firestore.rules` (client chỉ đọc doc chuông `notifyPing/{uid}` của chính mình — dữ liệu khác qua API; mọi ghi qua Admin SDK) và `storage.rules` (client không đọc/ghi Storage; upload chỉ qua API: đăng nhập, ≤4 MB, ≤10 ảnh/giờ, nén lại WebP). Deploy: `firebase deploy --only firestore:indexes,firestore:rules,storage --project <id>` (Storage cần gói Blaze, bucket vùng US để có hạn mức miễn phí).
 6. **Index cho trang "Tất cả ước nguyện"**: deploy `firestore.indexes.json` bằng `firebase deploy --only firestore:indexes --project <project-id>` (thêm `--account <email>` nếu CLI đăng nhập nhiều tài khoản), **hoặc** mở `/dieu-uoc` lần đầu rồi bấm link tạo index mà Firestore báo trong log server.
 
 ## Đăng nhập (tự đăng ngay, khỏi chờ duyệt)

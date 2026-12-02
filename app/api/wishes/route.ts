@@ -149,5 +149,14 @@ export async function POST(req: Request) {
   // nhiệm vụ "Người Gieo Ước" (chỉ người đăng nhập)
   if (uid) await bumpStat(db, uid, 'wishes')
 
-  return NextResponse.json({ ok: true, id: ref.id, no, status, ...(shareKey ? { privateUrl: privateWishPath(shareKey) } : {}) })
+  // author + image: để client treo ngay tờ giấy lên cây (không chờ cache /api/wishes/tree)
+  return NextResponse.json({
+    ok: true,
+    id: ref.id,
+    no,
+    status,
+    author: authorName ?? null,
+    image: image ? { url: image.url, w: image.w, h: image.h } : null,
+    ...(shareKey ? { privateUrl: privateWishPath(shareKey) } : {}),
+  })
 }
