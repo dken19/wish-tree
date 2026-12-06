@@ -94,7 +94,9 @@ export function containsProfanity(text: string): boolean {
 }
 
 export const MAX_WISH_LEN = 160
-export const MIN_WISH_LEN = 2
+export const MIN_WISH_LEN = 8
+/** Số chữ (từ có chữ cái) tối thiểu — chặn ước 1 từ kiểu "giàu", "aaa", "…". */
+export const MIN_WISH_WORDS = 2
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string }
 
@@ -103,9 +105,35 @@ export function validateWish(text: string): ValidationResult {
   if (t.length < MIN_WISH_LEN) return { ok: false, reason: 'Điều ước hơi ngắn, viết thêm chút nhé.' }
   if (t.length > MAX_WISH_LEN)
     return { ok: false, reason: `Tối đa ${MAX_WISH_LEN} ký tự` }
+  const words = t.split(/\s+/u).filter((w) => /\p{L}/u.test(w))
+  if (words.length < MIN_WISH_WORDS)
+    return { ok: false, reason: 'Điều ước hơi ngắn, viết thêm chút nhé.' }
+  if (looksLikeGibberish(t))
+    return { ok: false, reason: 'Điều ước có vẻ chưa thành câu, viết lại giúp cây nhé.' }
   if (containsProfanity(t))
     return { ok: false, reason: 'Điều ước chứa từ ngữ chưa phù hợp.' }
   return { ok: true }
+}
+
+/**
+ * Chuỗi gõ bừa: ít chữ cái (toàn số/ký hiệu), 1 ký tự chiếm quá nửa ("aaaa aaaa"),
+ * hoặc 1 từ lặp lại chiếm ≥60% số từ ("ước ước ước ước").
+ */
+function looksLikeGibberish(t: string): boolean {
+  const chars = [...t.toLowerCase().replace(/\s+/gu, '')]
+  if (!chars.length) return true
+  const letters = chars.filter((c) => /\p{L}/u.test(c)).length
+  if (letters / chars.length < 0.5) return true
+  const freq = new Map<string, number>()
+  for (const c of chars) freq.set(c, (freq.get(c) ?? 0) + 1)
+  if (Math.max(...freq.values()) / chars.length > 0.5) return true
+  const words = t.toLowerCase().split(/\s+/u).filter(Boolean)
+  if (words.length >= 3) {
+    const wf = new Map<string, number>()
+    for (const w of words) wf.set(w, (wf.get(w) ?? 0) + 1)
+    if (Math.max(...wf.values()) / words.length >= 0.6) return true
+  }
+  return false
 }
 
 export const MAX_COMMENT_LEN = 300

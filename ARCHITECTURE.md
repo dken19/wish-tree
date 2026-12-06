@@ -173,8 +173,9 @@ lib/
   skyPalette.ts        # bảng màu trời/núi xa/mây theo Condition (PALETTES) + `skyUniforms` DÙNG CHUNG cho SkyDome/núi/mây; stepSky (lerp mỗi frame), snapSky, SHADER_OUTRO (tonemapping+colorspace)
   skyPhase.ts          # mốc trời theo GIỜ VN (UTC+7): skyPhase dawn/day/dusk/night, vnClock, phaseFromUrl (?sky=), SKY_INIT_SCRIPT (inline ở layout, đặt <html data-sky> trước khi vẽ)
   windMaterial.ts      # makeWindMaterial(): MeshLambertMaterial + vertex shader gió GPU (.tick)
-  profanity.ts         # containsProfanity + validateWish + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
+  profanity.ts         # containsProfanity + validateWish (≥8 ký tự, ≥2 từ, chặn gõ bừa/lặp từ) + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
   ratelimit.ts         # rate-limit theo IP (in-memory)
+  wishLimit.ts         # server: chống spam ước THEO NGƯỜI (uid / IP băm) ở Firestore `wishLimits/{key}`, kiểm trong transaction cấp số: cách ≥60s, ≤4/giờ, ≤12/ngày, ước ngắn (<25 ký tự) ≤3/ngày, không trùng 8 ước gần nhất (bỏ dấu)
   runtime.ts           # windRef {current,target} + pointer {moved,dragging} + player (vị trí/hướng/ngồi/đích/phím/người khác) + walkTo() — chia sẻ KHÔNG re-render
   forum.ts             # client+server: FORUM_NAME/PATH, TOPICS, giới hạn, validatePost/Reply, type ForumPost/Reply/LinkedWish, loadSeen/markSeen, DRAFT_KEY
   forumServer.ts       # server-only: publicPost/publicReply (KHÔNG uid; ẩn danh không tên/ảnh), livePosts (memo 15s), getPostByNo (+ đọc lại ước kèm theo), revalidatePost
@@ -317,8 +318,11 @@ KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi ph�
 { type: 'wish'|'comment', wishId, commentId: string|null, uid, reporter, reason, resolved, resolution?, resolvedBy?, createdAt }
 // meta/counters
 { wishNo: number }  // số lớn nhất đã cấp
+
+// wishLimits/{u_<uid> | ip_<sha256(ip)>}  (lib/wishLimit, chống spam)
+{ times: number[] /*ms, 24h gần nhất*/, shortTimes: number[], recent: string[] /*dấu vân tay bỏ dấu*/, updatedAt }
 ```
-`comments`, `reports`, `meta` KHÔNG có rule → client không đọc/ghi được (mọi thứ qua API + Admin SDK).
+`comments`, `reports`, `meta`, `wishLimits` KHÔNG có rule → client không đọc/ghi được (mọi thứ qua API + Admin SDK).
 Rules (`firestore.rules`): client `read` chỉ khi `status=='approved'` (hiện KHÔNG còn client nào đọc — giữ cho bản cũ đang cache); `write:false` (mọi ghi qua Admin SDK). Trang `/dieu-uoc` (`/api/wishes/list`) phân trang ở server, DÙNG `orderBy('createdAt')` + `where` → cần composite index, khai báo ở `firestore.indexes.json` (xem Gotchas).
 
 ### Firestore `forumPosts` (Gốc Cây Tâm Sự) + `forumReports` + `notifications`
@@ -357,6 +361,7 @@ Client không có rule đọc → mọi thứ qua API (Admin SDK).
 Vercel: import `.env.local` khi tạo project.
 
 ## 8. Gotchas (đọc trước khi sửa)
+- **Chống spam ước**: `rateLimit` in-memory chỉ chặn trong 1 instance (Vercel có nhiều) → luật thật nằm ở `lib/wishLimit` (Firestore, trong transaction cấp số, đọc TRƯỚC mọi ghi). Ước bị admin gỡ/từ chối vẫn tính vào hạn mức. Đổi ngưỡng ở `WISH_LIMITS`; đổi độ dài tối thiểu ở `MIN_WISH_LEN`/`MIN_WISH_WORDS` (client Composer dùng chung `validateWish`).
 - **Trang chủ ≤480px**: cột phải `.wx` (giờ / chuông / tài khoản) xếp DỌC + `.brand` có max-width chừa ~96px, tiêu đề nhỏ lại — thêm nút vào `.wx` thì kiểm lại tiêu đề không bị đè ở 390px.
 - **Diễn đàn/thông báo KHÔNG dùng composite index**: `livePosts` đọc ≤800 bài theo `createdAt` rồi lọc `status`/chủ đề trong bộ nhớ; `notifications`/`forum/mine` chỉ `where uid==` rồi sort bộ nhớ. Khi bài > ~800 hoặc thông báo/người > 60 thì thêm index (status,createdAt) / (uid,createdAt) và query thẳng. Memo `livePosts` là theo instance (15s) — instance khác có thể trễ ≤15s.
 - **Bài ẩn danh vẫn lưu `uid` + `author`** (để chủ quản lí, admin xử lý vi phạm); chỉ `publicPost`/`publicReply` giấu. Đừng trả thẳng doc ra client.

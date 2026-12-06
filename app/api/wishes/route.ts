@@ -9,6 +9,7 @@ import { counterRef, ensureNumbering, newShareKey } from '@/lib/wishServer'
 import { privateWishPath, searchTokens, type WishImage } from '@/lib/wishMeta'
 import { MAX_UPLOAD, deleteStorageFile, toWebp, uploadWebp } from '@/lib/imageServer'
 import { getAdminBucket } from '@/lib/firebase.admin'
+import { WishLimitError, checkWishLimit, wishLimitKey } from '@/lib/wishLimit'
 
 export const runtime = 'nodejs'
 
@@ -123,7 +124,10 @@ export async function POST(req: Request) {
   let no: number
   try {
     no = await db.runTransaction(async (t) => {
+      // luật chống spam theo người (khoảng cách, số ước/giờ/ngày, ước ngắn, trùng) — đọc trước mọi ghi
+      const commitLimit = await checkWishLimit(db, t, wishLimitKey(uid, ip), text)
       const c = await t.get(counterRef(db))
+      commitLimit()
       const n = ((c.data()?.wishNo as number | undefined) ?? 0) + 1
       t.set(counterRef(db), { wishNo: n }, { merge: true })
       t.set(ref, {
@@ -144,6 +148,7 @@ export async function POST(req: Request) {
     })
   } catch (e) {
     if (image) await deleteStorageFile(image.path)
+    if (e instanceof WishLimitError) return NextResponse.json({ error: e.message }, { status: 429 })
     throw e
   }
   // nhiệm vụ "Người Gieo Ước" (chỉ người đăng nhập)

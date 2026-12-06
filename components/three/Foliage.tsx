@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { TIPS, mulberry32 } from '@/lib/tree'
 import { windRef } from '@/lib/runtime'
+import { skyUniforms } from '@/lib/skyPalette'
 import { makeLeafCluster } from '@/lib/textures'
 import { makeBranch, mergeBranches } from '@/lib/branch'
 import { useIsMobile } from './useIsMobile'
@@ -20,21 +21,49 @@ const CROWN = TIPS.reduce((a, t) => a.add(new THREE.Vector3(...t)), new THREE.Ve
   .divideScalar(TIPS.length)
   .add(new THREE.Vector3(0, -0.6, 0))
 
-/** Gắn shader tán lá: chọn nửa atlas theo aVar (khi có atlas), pháp tuyến hình cầu, không lật mặt sau. */
+/** Uniform chung của tán lá (thời gian + gió cho lá rung từng chùm). */
+const foliageUniforms = { uTime: { value: 0 }, uWind: { value: 1 } }
+
+/**
+ * Gắn shader tán lá: chọn nửa atlas theo aVar (khi có atlas), pháp tuyến hình cầu, không lật mặt sau,
+ * và 3 thứ làm tán có CHIỀU SÂU mà gần như không tốn gì (tính trong shader, không thêm draw call):
+ * - lá RUNG từng chùm theo gió (đầu card phấp phới, gốc đứng yên; pha theo vị trí instance),
+ * - TỐI DẦN vào lõi + mặt dưới tán (ambient occlusion giả theo khoảng cách tới tâm tán),
+ * - XUYÊN SÁNG khi nhìn ngược nắng (lá non vàng-xanh rực lên ở mép tán), tắt về đêm.
+ */
 function foliageShader(mat: THREE.MeshStandardMaterial, atlas: boolean) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCenter = { value: CROWN }
+    sh.uniforms.uTime = foliageUniforms.uTime
+    sh.uniforms.uWind = foliageUniforms.uWind
+    sh.uniforms.uSunDir = skyUniforms.uSunDir
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
         uniform vec3 uCenter;
-        attribute float aVar;`
+        uniform float uTime;
+        uniform float uWind;
+        uniform vec3 uSunDir;
+        attribute float aVar;
+        varying float vLeafAO;
+        varying vec3 vSunView;`
       )
       .replace(
         '#include <uv_vertex>',
         `#include <uv_vertex>
         ${atlas ? 'vMapUv.x = vMapUv.x * 0.5 + aVar * 0.5;' : ''}`
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        {
+          vec3 ip = instanceMatrix[3].xyz;
+          float ph = dot(ip, vec3(1.7, 2.3, 3.1));
+          float tipW = position.y * position.y; // gốc card đứng yên, ngọn phấp phới
+          transformed.z += sin(uTime * 2.4 + ph) * 0.09 * uWind * tipW;
+          transformed.x += sin(uTime * 1.7 + ph * 1.3) * 0.04 * uWind * tipW;
+        }`
       )
       .replace(
         '#include <defaultnormal_vertex>',
@@ -43,17 +72,43 @@ function foliageShader(mat: THREE.MeshStandardMaterial, atlas: boolean) {
           vec3 op = (instanceMatrix * vec4(position, 1.0)).xyz;
           vec3 sph = normalize(op - uCenter);
           transformedNormal = normalize(mix(transformedNormal, normalMatrix * sph, 0.75));
+          float dC = length(op - uCenter);
+          vLeafAO = mix(0.5, 1.0, smoothstep(1.8, 4.8, dC)) * mix(0.78, 1.06, smoothstep(-1.4, 1.4, op.y - uCenter.y));
+          vSunView = (viewMatrix * vec4(uSunDir, 0.0)).xyz;
         }`
       )
     // DoubleSide: three lật pháp tuyến cho mặt sau -> với pháp tuyến hình cầu thì KHÔNG lật
-    sh.fragmentShader = sh.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      `float faceDirection = 1.0;
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform vec3 uSunDir;
+        varying float vLeafAO;
+        varying vec3 vSunView;`
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        `float faceDirection = 1.0;
       vec3 normal = normalize( vNormal );
       vec3 nonPerturbedNormal = normal;`
-    )
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb *= vLeafAO;`
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        {
+          vec3 sunV = normalize(vSunView);
+          float day = smoothstep(-0.05, 0.25, uSunDir.y);
+          float back = pow(max(dot(normalize(-vViewPosition), sunV), 0.0), 3.0);
+          totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 1.05, 0.55) * back * day * 0.55 * vLeafAO;
+        }`
+      )
   }
-  mat.customProgramCacheKey = () => (atlas ? 'foliage-atlas' : 'foliage-canvas')
+  mat.customProgramCacheKey = () => (atlas ? 'foliage-atlas-2' : 'foliage-canvas-2')
 }
 
 export default function Foliage() {
@@ -187,6 +242,8 @@ export default function Foliage() {
     if (!grp) return
     const t = state.clock.elapsedTime
     const w = windRef.current
+    foliageUniforms.uTime.value = t
+    foliageUniforms.uWind.value = w
     grp.rotation.z = Math.sin(t * 0.9) * 0.016 * w
     grp.rotation.x = Math.cos(t * 0.7) * 0.011 * w
   })

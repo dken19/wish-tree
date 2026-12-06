@@ -40,7 +40,7 @@ export default function WishTreeCanvas() {
       camera={{ fov: 46, near: 0.1, far: 450, position: [0, 4.4, 14] }}
       onCreated={({ gl }) => {
         gl.outputColorSpace = THREE.SRGBColorSpace
-        gl.shadowMap.type = THREE.PCFSoftShadowMap
+        gl.shadowMap.type = THREE.PCFShadowMap // PCFSoft đã bị three 0.18x bỏ (tự rơi về PCF + cảnh báo)
         // báo sẵn sàng do <SceneWarmup> làm (chờ asset + compile shader + 2 khung hình)
       }}
     >
@@ -59,14 +59,16 @@ export default function WishTreeCanvas() {
         <Meadow />
         <Tree />
         <Foliage />
-        {/* bóng tán cây mềm in xuống đất */}
+        {/* bóng tán cây mềm in xuống đất — CHỈ vẽ vài khung đầu rồi giữ nguyên (cây gần như đứng yên):
+            trước đây mỗi khung vẽ lại cả cảnh vào RT 1024 + 2 lượt blur, rất tốn trên điện thoại */}
         <ContactShadows
+          frames={6}
           position={[0, 0.02, 0]}
           scale={18}
           far={7}
           blur={2.6}
           opacity={0.5}
-          resolution={1024}
+          resolution={isMobile ? 512 : 1024}
           color="#2a2012"
         />
         <DecorPapers />
