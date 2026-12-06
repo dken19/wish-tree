@@ -7,7 +7,6 @@ import { useCondition } from '@/store/useScene'
 import { windRef } from '@/lib/runtime'
 import { skyUniforms, snapSky, stepSky } from '@/lib/skyPalette'
 import SkyDome from './SkyDome'
-import { useIsMobile } from './useIsMobile'
 
 // Mặt trời theo GIỜ THỰC: bình minh ~6h (đông), đỉnh ~12h (nam), hoàng hôn ~18h
 // (tây), ban đêm xuống dưới chân trời. "Đêm" ép tối; chế độ ngày luôn đủ sáng.
@@ -39,7 +38,6 @@ function sunFromClock(date: Date, cond: Condition): { el: number; az: number; da
 export default function SceneEnv() {
   const cond = useCondition()
   const preset = PRESETS[cond]
-  const isMobile = useIsMobile()
   const scene = useThree((s) => s.scene)
   const gl = useThree((s) => s.gl)
   const fogRef = useRef<THREE.Fog | null>(null)
@@ -101,7 +99,7 @@ export default function SceneEnv() {
         intensity={preset.sun.intensity * sun.daylight}
         color={preset.sun.color}
         castShadow
-        shadow-mapSize={isMobile ? [1024, 1024] : [2048, 2048]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0006}
         shadow-normalBias={0.05}
         shadow-camera-near={1}
