@@ -1,13 +1,14 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
-// Phát hiện mobile/cảm ứng (an toàn SSR: mặc định false rồi cập nhật ở client).
+const check = () =>
+  typeof window !== 'undefined' && (matchMedia('(pointer:coarse)').matches || window.innerWidth < 760)
+
+// Phát hiện mobile/cảm ứng. Hook này CHỈ dùng trong cảnh 3D (Canvas nạp ssr:false) nên đọc
+// đồng bộ ngay lần render đầu: trước đây mặc định false rồi mới đổi trong effect -> điện thoại
+// dựng cỏ/lá/giấy cỡ DESKTOP một lượt rồi dựng lại bản nhẹ (tốn gấp đôi lúc tải) và shadow map
+// đã cấp phát cỡ lớn. Đừng dùng hook này ở component có SSR (sẽ lệch hydrate).
 export function useIsMobile(): boolean {
-  const [mobile, setMobile] = useState(false)
-  useEffect(() => {
-    const check = () =>
-      matchMedia('(pointer:coarse)').matches || window.innerWidth < 760
-    setMobile(check())
-  }, [])
+  const [mobile] = useState(check)
   return mobile
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { parseWishNo } from '@/lib/wishDetail'
 import { FORUM_NAME, excerpt, postPath, stripFormat } from '@/lib/forum'
-import { getPostByNo } from '@/lib/forumServer'
+import { getPostByNo, livePosts, summarize } from '@/lib/forumServer'
 import PostView from './PostView'
 
 // ISR: dựng khi có người mở, giữ 2 phút; viết phản hồi / ẩn bài -> revalidatePost() làm mới ngay.
@@ -40,6 +40,11 @@ export default async function PostPage({ params }: Props) {
   const no = parseWishNo((await params).no)
   const p = no ? await getPostByNo(no) : null
   if (!p) notFound()
+  // "Đọc thêm" cuối bài: bài CÙNG CHỦ ĐỀ trước, thiếu thì bài mới nhất (livePosts có memo 15s -> gần như không tốn đọc)
+  const others = (await livePosts().catch(() => [])).filter((x) => x.no !== p.no)
+  const related = [...others.filter((x) => x.topic === p.topic), ...others.filter((x) => x.topic !== p.topic)]
+    .slice(0, 4)
+    .map(summarize)
   // JSON-LD DiscussionForumPosting: Google hiển thị bài diễn đàn ở mục "Thảo luận và diễn đàn"
   const ld = {
     '@context': 'https://schema.org',
@@ -60,7 +65,7 @@ export default async function PostPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-      <PostView post={p} />
+      <PostView post={p} related={related} />
     </>
   )
 }

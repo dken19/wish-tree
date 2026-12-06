@@ -3877,3 +3877,136 @@ a.tk-text.tk-open:hover {
 .fr-cta-main {
   padding-right: 26px;
 }
+
+/* ===== Trang chi tiết: khối "Đọc tiếp" (ước trước/sau + cùng chủ đề) ===== */
+.wm {
+  max-width: 560px;
+  margin: 22px auto 40px;
+  padding: 18px 20px 20px;
+  border-radius: 14px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.5);
+}
+.wm-h {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.wm-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.wd .wm a.wm-step {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--pg-line);
+  border-radius: 10px;
+  color: var(--pg-ink);
+  text-decoration: none;
+  min-width: 0;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.wd .wm a.wm-step:hover {
+  border-color: var(--pg-muted);
+}
+.wm-step.next {
+  text-align: right;
+}
+.wm-step-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pg-muted);
+}
+.wm-step.next .wm-step-k {
+  justify-content: flex-end;
+}
+.wm-flip {
+  display: inline-flex;
+  transform: scaleX(-1);
+}
+.wm-step-t {
+  font-size: 13.5px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.wd .wm a.wm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 10px 14px;
+  border-left: 3px solid var(--wm-c);
+  border-radius: 4px 10px 10px 4px;
+  background: color-mix(in srgb, var(--wm-c) 7%, transparent);
+  color: var(--pg-ink);
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+.wd .wm a.wm-card:hover {
+  background: color-mix(in srgb, var(--wm-c) 14%, transparent);
+}
+.wm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pg-muted);
+}
+.wm-meta b {
+  color: var(--pg-ink2);
+  font-variant-numeric: tabular-nums;
+}
+.wm-done {
+  color: #2f7d4f;
+  font-weight: 600;
+}
+.wm-text {
+  font-size: 14.5px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wd .wm a.wm-all {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pg-ink2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .wm {
+    margin-inline: 12px;
+    padding: 16px 14px 18px;
+  }
+}
+
+/* ===== Bài Trải lòng: "Đọc thêm" cuối bài ===== */
+.fp-more {
+  margin-top: 34px;
+}
+.fp-more-h {
+  margin: 0 0 12px;
+  font-size: 17px;
+  color: var(--pg-hero-ink, var(--pg-ink));
+}

@@ -18,8 +18,8 @@ function softPlume(): THREE.CanvasTexture {
   c.width = c.height = S
   const g = c.getContext('2d')!
   const grd = g.createRadialGradient(S / 2, S / 2, 2, S / 2, S / 2, S / 2)
-  grd.addColorStop(0, 'rgba(255,255,255,0.95)')
-  grd.addColorStop(0.5, 'rgba(248,244,236,0.55)')
+  grd.addColorStop(0, 'rgba(255,255,255,0.85)')
+  grd.addColorStop(0.5, 'rgba(248,244,236,0.42)')
   grd.addColorStop(1, 'rgba(245,240,230,0)')
   g.fillStyle = grd
   g.fillRect(0, 0, S, S)
@@ -169,13 +169,15 @@ export default function Meadow() {
   const plumeRef = useRef<THREE.InstancedMesh>(null)
   const plumeTex = useMemo(() => softPlume(), [])
   const stalkGeo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(0.04, 0.8, 1, 5)
-    g.translate(0, 0.4, 0)
+    // thân lau mảnh, thấp hơn trước (0.8 -> 0.56) cho cân với cỏ, không che cảnh
+    const g = new THREE.PlaneGeometry(0.03, 0.56, 1, 5)
+    g.translate(0, 0.28, 0)
     return g
   }, [])
   const plumeGeo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(0.26, 0.54, 1, 1)
-    g.translate(0, 0.92, 0) // bông to ở đỉnh thân -> gió uốn mạnh (wH lớn)
+    // bông lau nhỏ, thon (trước 0.26×0.54 trông như cục bông trắng to)
+    const g = new THREE.PlaneGeometry(0.12, 0.3, 1, 1)
+    g.translate(0, 0.64, 0) // bông ở đỉnh thân -> gió uốn mạnh (wH lớn)
     return g
   }, [])
   const stalkMat = useMemo(
@@ -200,7 +202,7 @@ export default function Meadow() {
         x: Math.cos(a) * r,
         z: Math.sin(a) * r,
         yaw: rng() * Math.PI,
-        s: 0.75 + rng() * 0.55,
+        s: 0.7 + rng() * 0.4,
       })
     }
     return arr

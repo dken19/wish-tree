@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { THEMES, isThemeKey } from '@/lib/themes'
 import { formatNo } from '@/lib/wishMeta'
-import { getWishByNo, parseWishNo } from '@/lib/wishDetail'
+import { getWishByNo, getWishMore, parseWishNo } from '@/lib/wishDetail'
 import WishDetail from './WishDetail'
 
 // ISR: dựng lần đầu khi có người mở, giữ 5 phút; đổi skin/tiến độ/trạng thái thì
@@ -53,6 +53,7 @@ export default async function WishDetailPage({ params }: Props) {
   const no = parseWishNo((await params).no)
   const w = no ? await getWishByNo(no) : null
   if (!w) notFound()
+  const more = await getWishMore(w)
   // JSON-LD: mỗi điều ước là một CreativeWork ngắn (cho Google + AI agent trích dẫn đúng)
   const ld = {
     '@context': 'https://schema.org',
@@ -70,7 +71,7 @@ export default async function WishDetailPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
-      <WishDetail wish={w} />
+      <WishDetail wish={w} more={more} />
     </>
   )
 }

@@ -22,9 +22,10 @@ import {
   postPath,
   validateReply,
   type ForumPost,
+  type ForumPostSummary,
   type ForumReply,
 } from '@/lib/forum'
-import { ForumReport, GoogleButton, authed, topicOf } from '../shared'
+import { ForumReport, GoogleButton, PostTicket, authed, topicOf } from '../shared'
 
 function Avatar({ src }: { src: string | null }) {
   if (!src) return null
@@ -32,7 +33,7 @@ function Avatar({ src }: { src: string | null }) {
   return <img src={src} alt="" width={22} height={22} referrerPolicy="no-referrer" />
 }
 
-export default function PostView({ post }: { post: ForumPost }) {
+export default function PostView({ post, related = [] }: { post: ForumPost; related?: ForumPostSummary[] }) {
   const router = useRouter()
   const user = useScene((s) => s.user)
   const [items, setItems] = useState<ForumReply[] | null>(null)
@@ -274,6 +275,17 @@ export default function PostView({ post }: { post: ForumPost }) {
           </div>
         )}
       </section>
+
+      {related.length > 0 && (
+        <section className="fp-more" aria-labelledby="fp-more-h">
+          <h2 id="fp-more-h" className="fp-more-h">Đọc thêm ở {FORUM_NAME}</h2>
+          <ol className="wl">
+            {related.map((r) => (
+              <PostTicket key={r.id} p={r} />
+            ))}
+          </ol>
+        </section>
+      )}
     </PageShell>
   )
 }

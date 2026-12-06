@@ -26,6 +26,7 @@ import {
   type WishSkinKey,
 } from '@/lib/wishSkins'
 import type { PublicWish } from '@/lib/wishServer'
+import type { WishLite, WishMore } from '@/lib/wishDetail'
 
 // Bản dev chưa có Firebase: ai cũng "xem thử" đổi giao diện của tờ mẫu có tên (chỉ trong bộ nhớ).
 const DEMO = !isFirebaseConfigured && process.env.NODE_ENV !== 'production'
@@ -33,7 +34,7 @@ const DEMO = !isFirebaseConfigured && process.env.NODE_ENV !== 'production'
 type Own = { progress: WishProgress; skin: WishSkinKey | null; visibility: WishVisibility }
 
 /** `privateKey`: đang xem qua link bí mật của ước RIÊNG TƯ (/dieu-uoc/rieng/<key>). */
-export default function WishDetail({ wish, privateKey }: { wish: PublicWish; privateKey?: string }) {
+export default function WishDetail({ wish, privateKey, more }: { wish: PublicWish; privateKey?: string; more?: WishMore }) {
   const router = useRouter()
   const isPrivate = !!privateKey
   const user = useScene((s) => s.user)
@@ -368,7 +369,61 @@ export default function WishDetail({ wish, privateKey }: { wish: PublicWish; pri
             {threadOpen && <WishThread wishId={wish.id} onCount={setComments} />}
           </section>
         )}
+
+        {more && <ReadMore more={more} />}
       </div>
     </div>
+  )
+}
+
+/** Khối "Đọc tiếp": ước liền trước/sau + vài ước cùng chủ đề (dựng sẵn ở server, có trong HTML). */
+function ReadMore({ more }: { more: WishMore }) {
+  const { older, newer, related } = more
+  if (!older && !newer && !related.length) return null
+  const step = (w: WishLite | null, dir: 'prev' | 'next') =>
+    w ? (
+      <Link className={`wm-step ${dir}`} href={`/dieu-uoc/${w.no}`} rel={dir}>
+        <span className="wm-step-k">
+          {dir === 'prev' ? <Icon name="back" size={14} /> : null}
+          {dir === 'prev' ? 'Ước trước' : 'Ước sau'} {formatNo(w.no)}
+          {dir === 'next' ? <span className="wm-flip"><Icon name="back" size={14} /></span> : null}
+        </span>
+        <span className="wm-step-t">{w.text}</span>
+      </Link>
+    ) : (
+      <span className={`wm-step ${dir} empty`} aria-hidden />
+    )
+  return (
+    <section className="wm" aria-labelledby="wm-h">
+      <h2 id="wm-h" className="wm-h">Đọc tiếp</h2>
+      {(older || newer) && (
+        <nav className="wm-steps" aria-label="Điều ước kế bên">
+          {step(older, 'prev')}
+          {step(newer, 'next')}
+        </nav>
+      )}
+      {related.length > 0 && (
+        <ul className="wm-list">
+          {related.map((w) => {
+            const t = isThemeKey(w.theme) ? THEMES[w.theme] : null
+            return (
+              <li key={w.no} style={{ '--wm-c': t?.color ?? '#c8203a' } as React.CSSProperties}>
+                <Link href={`/dieu-uoc/${w.no}`} className="wm-card">
+                  <span className="wm-meta">
+                    <b>{formatNo(w.no)}</b>
+                    {t?.label}
+                    {w.achieved ? <span className="wm-done">Đã đạt được</span> : null}
+                  </span>
+                  <span className="wm-text">“{w.text}”</span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <Link className="wm-all" href="/dieu-uoc">
+        Xem tất cả điều ước
+      </Link>
+    </section>
   )
 }

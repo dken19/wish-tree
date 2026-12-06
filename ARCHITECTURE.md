@@ -62,7 +62,7 @@ app/
     page.tsx           # server (ISR 5 phút): metadata + <Suspense fallback=12 điều ước mới nhất dựng sẵn ở server (HTML đọc được không cần JS)><WishesView/></Suspense> (route /dieu-uoc, KHÔNG Canvas)
     WishesView.tsx     # client (PageShell, header chỉ có tiêu đề: không lead/stats/giờ); tab Tình yêu (theme=yeu) hiện SeDuyenCard; mỗi điều ước là 1 VÉ (cuống #số bấm để lọc + giờ gửi + dấu "Hôm nay", thân lời ước); BỘ LỌC GỌN 1 khung `.wf` (ô tìm #số/từ khoá TỰ TÌM khi gõ, debounce 450ms + router.replace; nút Ngày mở `showPicker()` của input date ẩn; nút Mới/Cũ bấm là đảo; dải chủ đề 1 dòng cuộn ngang, con lăn -> ngang, mũi tên ‹ › khi còn chip khuất; "Bỏ lọc" cạnh số kết quả) + phân trang SỐ (state qua URL ?q=&date=&sort=&theme=&page=) -> /api/wishes/list; thẻ có #số + giờ gửi + cảm xúc + "Mở trang · chia sẻ" + ⚑ báo cáo (KHÔNG có bình luận — bình luận chỉ ở trang chi tiết /dieu-uoc/[no] và thẻ đọc trên cây); mount AuthBridge
     [no]/page.tsx      # TRANG CHI TIẾT điều ước /dieu-uoc/888 (ISR: generateStaticParams [] + revalidate 300; revalidateWishPage làm mới ngay khi đổi) — chỉ ước approved, không thì 404; generateMetadata = og:title/description/url/type article + twitter summary_large_image (cho Facebook/Zalo/Messenger/X…)
-    [no]/WishDetail.tsx # client: tờ ước treo dây đung đưa; ước người đăng nhập = nền + giấy theo SKIN (lib/wishSkins, chữ thư pháp, Sparkles), ẩn danh = PageSky + giấy trắng + CTA đăng nhập; nút Sao chép link / Chia sẻ (navigator.share, mobile) / Facebook sharer; CHỦ NHÂN (xác nhận qua /api/me/wishes?id=) thấy bảng chọn giao diện + tiến độ; bình luận + báo cáo
+    [no]/WishDetail.tsx # client: (+ khối ĐỌC TIẾP `ReadMore` cuối trang: ước liền trước/sau + ≤4 ước cùng chủ đề, dữ liệu `getWishMore` dựng sẵn ở server qua prop `more`) tờ ước treo dây đung đưa; ước người đăng nhập = nền + giấy theo SKIN (lib/wishSkins, chữ thư pháp, Sparkles), ẩn danh = PageSky + giấy trắng + CTA đăng nhập; nút Sao chép link / Chia sẻ (navigator.share, mobile) / Facebook sharer; CHỦ NHÂN (xác nhận qua /api/me/wishes?id=) thấy bảng chọn giao diện + tiến độ; bình luận + báo cáo
     [no]/opengraph-image.tsx, twitter-image.tsx # ảnh chia sẻ RIÊNG mỗi điều ước 1200×630 — vẽ ở lib/wishOg, revalidate 300
     rieng/[key]/page.tsx (+ opengraph-image, twitter-image) # ước RIÊNG TƯ qua link bí mật (shareKey 22 ký tự, KHÔNG đoán được như #số): getWishByKey CHỈ trả khi status==='private' && !flagged (chờ duyệt/bị gỡ/báo cáo -> 404; đã về công khai -> redirect /dieu-uoc/<no>); noindex, robots chặn /dieu-uoc/rieng/, mô tả OG không chứa lời ước; dùng lại WishDetail (prop privateKey)
   tam-su/              # GỐC CÂY TÂM SỰ (diễn đàn, KHÔNG Canvas, PageShell)
@@ -70,7 +70,7 @@ app/
     ForumView.tsx      # client: Mọi người / Bài của tôi (nhãn "N mới"), chip chủ đề, Mới viết / Vừa có hồi âm, phân trang qua URL (?topic=&sort=&page=&view=cua-toi)
     shared.tsx         # authed(), GoogleButton, PostTicket (vé bài), ForumReport (⚑), topicOf
     viet/page.tsx, viet/ComposeView.tsx # viết bài (noindex): tiêu đề/chủ đề/thân + nháp localStorage + ẩn danh + WishLinker (gắn ước: không / chọn ước của tôi / viết ước mới)
-    [no]/page.tsx      # ISR 120s, metadata OG, JSON-LD DiscussionForumPosting
+    [no]/page.tsx      # ISR 120s, metadata OG, JSON-LD DiscussionForumPosting; + `related` ≤4 bài (cùng chủ đề trước) từ livePosts -> khối "Đọc thêm" cuối PostView
     [no]/PostView.tsx  # bài + khối điều ước kèm theo + Ôm một cái + Chia sẻ + Gỡ bài (chủ) / Báo cáo; hồi âm (#hoi-am) có StickerBar + ẩn danh
   xam-xi/
     page.tsx, FunnyView.tsx # "Góc xàm xí": tab Từng tờ (status 'funny' + lời phê, ?page=) / Bộ sưu tập (?view=bo); KHÔNG hiện tên người viết
@@ -83,6 +83,7 @@ app/
     admin/users/route.ts # GET ?q=&filter=all|banned&page= (listUsers ≤3000 -> lọc/sort bộ nhớ, 20/trang, count() điều ước mỗi người) · GET ?uid= (điều ước của 1 người) / PATCH {uid, action: ban|unban|hide-wishes} (ban = Auth disabled + revokeRefreshTokens; không khoá admin) — checkAdmin
     me/profile/route.ts # PATCH {name} (2–40 ký tự, lọc từ) -> Auth displayName + chép tên lên điều ước/bình luận cũ · POST (body ảnh) -> sharp: xoay EXIF, cắt vuông 256px, bỏ metadata, WebP q78 -> Storage avatars/{uid}/{ts}.webp (token tải Firebase, xoá file cũ) -> Auth photoURL + ảnh trên bình luận cũ · DELETE -> về ảnh Google. Đường ghi strict, rate-limit theo uid
     me/wishes/route.ts # GET: điều ước CỦA CHÍNH người đăng nhập (where uid==, đơn trường, sort bộ nhớ, ≤500, mọi trạng thái; ?id= chỉ 1 tờ nếu là của mình) / PATCH {id, progress?, skin?, frame?, visibility?} (visibility: approved<->private + tạo shareKey, chỉ khi đang approved/private & không flagged) — chỉ chủ (uid khớp, không thì 404), ghi progress + achievedAt, rate-limit theo uid
+    wishes/recent/route.ts # GET: 8 ước approved mới nhất {no,text≤110,theme} cho dải "Vừa treo" trang chủ (latestWishes; CDN 60s + memo 60s)
     wishes/stats/route.ts # GET: {approved, pending} bằng count() (Admin SDK) — cache CDN 30s + memo instance 30s; fallback SEED
     wishes/list/route.ts # GET ?page=&theme=&q=&date=&sort=: approved; q="#888" -> where no==; q chữ -> keywords array-contains + lọc bộ nhớ; còn lại count + orderBy createdAt + offset/limit (sort cũ = lấy đoạn từ cuối rồi đảo, KHỎI index ASC); fallback SEED
     wishes/funny/collections/route.ts # GET: các "bộ xàm xí" (lib/funnyCollections, ẩn bộ rỗng), cache CDN 60s
@@ -115,11 +116,11 @@ components/
     Clouds.tsx         # CumulusClouds: atlas canvas 2x2 (nhiều búp nhỏ dẹt ngang, đường bao gồ ghề + sợi mây lơ thơ), mép bị noise "gặm" trong shader (không tròn vo), billboard INSTANCED 1 draw call, R=sáng/A=phủ -> pha uCloudShade→uCloudLit, trôi vòng quanh đỉnh. (Biển mây mặt phẳng ĐÃ BỎ — sương thung lũng vẽ trong shader FarLands)
     SkyDome.tsx        # VÒM TRỜI tự vẽ (thay drei Sky): gradient uTop→uHorizon + quầng/đĩa mặt trời (uSunDir) + trăng & sao lấp lánh khi đêm (Points); gl_Position.z=w -> luôn ở sau cùng
     StonePath.tsx      # VÒNG phiến đá trắng (ÍT, tách xa, lộ cỏ) quanh gốc cây + LỐI ĐÁ BƯỚC (từng phiến tách rời, hở cỏ ~0,6–0,8m, so le trái/phải, seed cố định) chạy về hướng đền (peakCenter, xuống thung lũng, mờ dần); đá RoundedBox bo góc + texture canvas nứt/sứt/lốm đốm; bám groundHeight + nghiêng slopeQuaternion nhẹ, instanced
-    Meadow.tsx         # cỏ PHỦ KÍN ĐỒI 2 lớp: gần (đỉnh phẳng, khóm 4 lá, 9000/mobile 3200) + xa (sườn trên tới rEdge+17, khóm 3 lá to, 5200/1800); né gốc/vòng đá/dải đá về đền/bàn thư pháp. Khóm = lá thon cong (makeTuft, gốc tối->ngọn sáng vertex color, pháp tuyến hướng lên) instanced, gió GPU + cỏ lau viền rìa (thân+bông) + hoa vàng (points)
-    Foliage.tsx        # tán lá: card "cành lá" (ảnh lá thật Poly Haven island_tree_02 ghép thành chùm trên cành, atlas 2 biến thể public/scene/leaves.webp, chọn qua attribute aVar; fallback card canvas) MỌC TỎA từ đầu cành (gốc card ở trong), PHÁP TUYẾN HÌNH CẦU từ tâm tán (không lật mặt sau) -> tán sáng mềm như một khối; + HỆ CÀNH khô phân nhánh (lib/branch, gộp 1 mesh); 70 card/đầu cành (mobile 40), đung đưa theo gió
+    Meadow.tsx         # cỏ PHỦ KÍN ĐỒI 2 lớp: gần (đỉnh phẳng, khóm 4 lá, 9000/mobile 3200) + xa (sườn trên tới rEdge+17, khóm 3 lá to, 5200/1800); né gốc/vòng đá/dải đá về đền/bàn thư pháp. Khóm = lá thon cong (makeTuft, gốc tối->ngọn sáng vertex color, pháp tuyến hướng lên) instanced, gió GPU + cỏ lau viền rìa (thân mảnh 0,56m + bông thon 0,12×0,3, cao tổng ≈0,55–0,85m — đừng phóng to lại, trông như cục bông che cảnh) + hoa vàng (points)
+    Foliage.tsx        # tán lá (shader: lá RUNG từng card theo gió, AO giả tối dần vào lõi/mặt dưới tán, XUYÊN NẮNG khi nhìn ngược mặt trời theo skyUniforms.uSunDir, tắt về đêm): card "cành lá" (ảnh lá thật Poly Haven island_tree_02 ghép thành chùm trên cành, atlas 2 biến thể public/scene/leaves.webp, chọn qua attribute aVar; fallback card canvas) MỌC TỎA từ đầu cành (gốc card ở trong), PHÁP TUYẾN HÌNH CẦU từ tâm tán (không lật mặt sau) -> tán sáng mềm như một khối; + HỆ CÀNH khô phân nhánh (lib/branch, gộp 1 mesh); 70 card/đầu cành (mobile 40), đung đưa theo gió
     Blossoms.tsx       # hoa trên tán = point sprite mềm (texture canvas), bob theo gió
-    DecorPapers.tsx    # giấy đỏ trang trí (InstancedMesh) đung đưa — KHÔNG click
-    WishPapers.tsx     # tờ ước đã duyệt (InstancedMesh) — CHỈ NGẮM, KHÔNG click; số tờ = stats.approved (chặn 200/500), vị trí tất định seed `p<i>`; dây nối cành
+    DecorPapers.tsx    # giấy đỏ trang trí (InstancedMesh, seed cố định) — lắc GPU qua lib/paperMaterial; KHÔNG click. CŨNG cập nhật `paperUniforms` (uTime/uWind) cho MỌI tờ giấy mỗi khung
+    WishPapers.tsx     # tờ ước đã duyệt (InstancedMesh) — CHỈ NGẮM, KHÔNG click; số tờ = stats.approved (chặn 200/500), vị trí tất định seed `p<i>`; dây nối cành; ma trận TĨNH, lắc ở vertex shader (lib/paperMaterial)
     CalligraphyDesk.tsx# bàn thư pháp 3D; onClick -> mở composer; có hào quang
     TreeLantern.tsx    # ĐÈN ĐÁ đứng kiểu sân chùa (bệ, trụ, hộp đèn giấy dó, mái cong; ~1,6m) cạnh gốc cây = nguồn sáng THỨ 2 (pointLight ấm, KHÔNG đổ bóng, distance 10): mạnh về đêm (9), mưa/mây vừa, nắng chỉ hắt nhẹ; lập loè nhẹ
     Monastery.tsx      # ĐỀN 3 tầng cầu kỳ trên đỉnh núi xa (peakCenter, quay về tâm): bệ đá+bậc, cột son, mái đầu đao, cửa/đèn lồng PHÁT SÁNG + hạt sáng nhẹ — CHỈ TRANG TRÍ (đã bỏ onClick + vùng chạm vào phòng Rừng Trúc)
@@ -129,7 +130,7 @@ components/
     Critters.tsx       # bướm + chuồn chuồn (texture cánh canvas), vỗ cánh, bay vòng
     CameraRig.tsx      # orbit + pinch tự viết; nhìn NGANG tầm cây (phi 1.36–1.56, mặc định 1.47 — KHÔNG nhìn từ trên xuống), bán kính 14 (mobile 17), zoom 8–19; tự xoay khi idle; cập nhật pointer.moved
     SceneEnv.tsx       # ánh sáng + fog theo điều kiện + <SkyDome>; mỗi frame: stepSky (bảng màu trời chuyển mượt), fog.color = uHorizon, "tick" gió
-    useIsMobile.ts     # hook phát hiện mobile (SSR-safe)
+    useIsMobile.ts     # hook phát hiện mobile — đọc ĐỒNG BỘ ngay render đầu (chỉ dùng trong Canvas ssr:false) để điện thoại không dựng cảnh cỡ desktop rồi dựng lại
   ui/
     SkyBackdrop.tsx    # div #sky gradient theo điều kiện thời tiết
     AccountButton.tsx  # nút HÌNH NGƯỜI cạnh huy hiệu giờ (trong WeatherPanel): menu nhỏ — chưa đăng nhập: Tiếp tục với Google + Điều ước của tôi; đã đăng nhập: ảnh/tên + Điều ước của tôi (/tai-khoan) + Đăng xuất; user từ store (AuthBridge)
@@ -156,6 +157,7 @@ components/
     Sticker.tsx        # Sticker (1 nhãn dán) + StickerBar (Nhãn dán / Biểu cảm) cho ô bình luận
     LacBird.tsx        # <img> chim Lạc (public/chim-lac.webp) + mix-blend-mode
     Toast.tsx
+    RecentTicker.tsx   # dải "Vừa treo" đáy trang chủ (thay dòng gợi ý khi có dữ liệu): tải /api/wishes/recent SAU sceneReady +1,8s, xoay vòng 6,5s (dừng khi tab ẩn / mở composer/menu), bấm -> /dieu-uoc/<no>; CSS .ticker/.tkr-* ở globals.css
     WishStats.tsx      # huy hiệu dưới tiêu đề: "N điều ước trên cây" + "M đang chờ duyệt" (luôn hiện, kể cả 0; icon SVG) từ store.stats, bấm -> /dieu-uoc
     Loader.tsx         # màn chờ: chữ 'Cây Ước Nguyện' trên giấy dó (canvas 2D) + ĐÈN TRỜI bay lên (CSS thuần, mảng LANTERNS; mobile 5 chiếc; tan dần khi mở) → shader WebGL thuần MÀU NƯỚC LOANG mở ra cây 3D khi useScene.sceneReady (≥1.5s, tối đa 9s); không WebGL/reduce-motion → mờ dần; chỉ hiện 1 lần mỗi phiên (loaded)
 lib/
@@ -172,6 +174,7 @@ lib/
   weather.ts           # Condition, SKIES, WX_VI, PRESETS (đèn/fog), randomDayWeather (nắng 55%/mây 27%/mưa 18%), randomWind
   skyPalette.ts        # bảng màu trời/núi xa/mây theo Condition (PALETTES) + `skyUniforms` DÙNG CHUNG cho SkyDome/núi/mây; stepSky (lerp mỗi frame), snapSky, SHADER_OUTRO (tonemapping+colorspace)
   skyPhase.ts          # mốc trời theo GIỜ VN (UTC+7): skyPhase dawn/day/dusk/night, vnClock, phaseFromUrl (?sky=), SKY_INIT_SCRIPT (inline ở layout, đặt <html data-sky> trước khi vẽ)
+  paperMaterial.ts     # tờ giấy treo cây (WishPapers + DecorPapers): paperTexture (canvas 64×96 vẽ 1 lần: vân giấy dó, viền nhũ vàng, nét mực; RGB=hoạ tiết, A=độ phủ lên màu instance), paperGeometry (cong nhẹ), swingAttribute (aSwing pha/nhịp/biên độ), withPaperSwing (onBeforeCompile: xoay quanh điểm treo theo uTime/uWind) + paperUniforms dùng chung
   windMaterial.ts      # makeWindMaterial(): MeshLambertMaterial + vertex shader gió GPU (.tick)
   profanity.ts         # containsProfanity + validateWish (≥8 ký tự, ≥2 từ, chặn gõ bừa/lặp từ) + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
   ratelimit.ts         # rate-limit theo IP (in-memory)
@@ -193,7 +196,7 @@ lib/
   imageServer.ts       # server-only: toWebp(buf,{max,square,quality}) (sharp: xoay EXIF, bỏ metadata, WebP) + uploadWebp(path) (Storage + token tải Firebase -> URL công khai) + deleteStorageFile — dùng cho ảnh đại diện + ảnh điều ước
   wishOg.tsx           # server-only: renderWishOg(w) vẽ ảnh chia sẻ 1200×630 (dùng chung trang công khai + riêng tư)
   imageResize.ts       # client: shrinkImage(file, {max, square}) thu nhỏ (+ cắt vuông cho ảnh đại diện) ra WebP (Safari cũ: JPEG) trước khi tải lên
-  wishDetail.ts        # server-only: getWishByKey(shareKey) + revalidatePrivatePage, parseWishNo, getWishByNo (React cache, approved, fallback SEED), revalidateWishPage(no) (gọi ở admin/wishes, reports, admin/reports, funny-collections, me/wishes)
+  wishDetail.ts        # server-only: getWishMore(w) (khối Đọc tiếp: liền trước/sau theo createdAt — 'sau' dùng limitToLast trên thứ tự giảm dần, khỏi index tăng — + ước cùng chủ đề gửi gần đó, chỉ index sẵn có) + getWishByKey(shareKey) + revalidatePrivatePage, parseWishNo, getWishByNo (React cache, approved, fallback SEED), revalidateWishPage(no) (gọi ở admin/wishes, reports, admin/reports, funny-collections, me/wishes)
   wishMeta.ts          # client+server: formatNo, formatWishTime (giờ VN), splitWishTime (cuống vé), WishProgress/PROGRESS_LABEL/isProgress, foldVi/searchTokens (bỏ dấu -> keywords), parseNoQuery, REPORT_REASONS, AUTO_HIDE_REPORTS
   wishServer.ts        # server-only: ensureNumbering (lần đầu đánh số TẤT CẢ ước cũ theo createdAt + keywords, rồi đặt meta/counters), counterRef, viewerFromRequest (verifyIdToken), publicWish
   firebase.client.ts   # init client SDK: loadAuth() (đăng nhập) + loadDb() (CHỈ cho chuông realtime) — NẠP LƯỜI bằng dynamic import (Promise, cache 1 lần); null nếu thiếu env
@@ -281,6 +284,8 @@ KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi ph�
 - Số lượng giảm theo `useIsMobile()` (ví dụ cỏ 850→280, bướm 6→3, sương 55→22).
 - `dpr` cap (mobile 1.5), `antialias` chỉ desktop, `AdaptiveDpr` (drei) tự hạ chất lượng khi tụt FPS.
 - Texture (hoa, cánh bướm, chim glow) **vẽ bằng canvas, dùng chung**, không tải asset ngoài.
+- **Giấy treo cây lắc trên GPU** (lib/paperMaterial): ma trận instance đặt 1 lần, không còn vòng JS ghi ~630 ma trận/khung.
+- **ContactShadows chỉ vẽ 6 khung đầu** (`frames={6}`, mobile RT 512) rồi giữ ảnh bóng; shadow map mặt trời 1024 trên mobile (2048 desktop), `PCFShadowMap`.
 - Khi thêm hiệu ứng mới: ưu tiên instancing + GPU; nếu dùng JS `useFrame` thì giữ số lượng nhỏ và scale theo mobile.
 
 ## 6. Mô hình dữ liệu Firestore (`wishes`)
@@ -388,6 +393,9 @@ Vercel: import `.env.local` khi tạo project.
 - **Ảnh tĩnh nhẹ**: `app/icon.png` (192px) + `app/apple-icon.png` là PNG palette (sharp `png({palette:true})`), chim Lạc là `public/chim-lac.webp` (~9KB). Thêm ảnh mới → nén trước (webp/palette), đừng commit PNG/JPG gốc nặng.
 - **Chim Lạc**: `public/chim-lac.webp` là ảnh ĐEN/nền TRẮNG; nền trắng được bỏ bằng `mix-blend-mode: multiply` (xem `.composer-head .lac`, `.lac-watermark` trong globals.css, dùng ở `LacBird.tsx`). Muốn đổi màu chim cần CSS filter. Lưu ý: ẢNH OG/favicon KHÔNG dùng file này (chim Lạc vẽ lại bằng SVG silhouette vì satori không hỗ trợ `mix-blend-mode` để bỏ nền trắng).
 - **Ảnh OG + icon sinh động (next/og)**: `app/opengraph-image.tsx` vẽ bằng satori — chỉ hỗ trợ flexbox + inline-style + `<svg>` cơ bản (KHÔNG `mix-blend-mode`, gradient text, filter…). Chữ Việt có dấu cần **nhúng font TTF** đọc bằng `readFile(join(process.cwd(),'app/_fonts/...'))` — font mặc định Geist thiếu dấu. Đổi tiêu đề/khẩu hiệu thì sửa trực tiếp trong file; test bằng `curl localhost:3000/opengraph-image -o og.png`. **Ảnh OG trang chủ phải giữ cây + tên trong vùng vuông giữa (x 285–915)**: Google AI/Messenger cắt ô vuông ~136px ở giữa. Nền `public/og/home-scene.jpg` là ảnh chụp cảnh 3D thật ở 1200×630 (Playwright, ẩn UI bằng CSS `body *{visibility:hidden} canvas{visibility:visible}`, nén bằng sharp) — đổi cảnh/cây thì chụp lại. `twitter-image.tsx` chỉ re-export. **Logo**: gốc `public/logo.png` (512×512, cũng là logo trên Google OAuth consent screen — bản 120×120); `app/icon.png` + `app/apple-icon.png` là bản thu nhỏ (xuất bằng `sharp`). Đổi logo → xuất lại cả 3 file. OG nhúng logo dạng data URL (`readFile` → base64) vì satori không đọc đường dẫn tương đối.
+- **Giấy treo cây lắc trong shader** → `InstancedMesh` không biết vị trí thật lúc lắc: sau khi đặt ma trận phải `computeBoundingSphere()` + nới bán kính (đã làm), và geometry phải có attribute `aSwing` đủ `count` phần tử (dựng lại geometry khi đổi số tờ). Muốn đổi kiểu lắc → sửa GLSL `SWING` trong `lib/paperMaterial`, KHÔNG quay lại setMatrixAt mỗi khung. `paperUniforms` được DecorPapers cập nhật (luôn mount) — bỏ DecorPapers thì chuyển useFrame đó sang chỗ khác.
+- **ContactShadows `frames={6}`**: bóng tán là ảnh chụp lúc mở cảnh. Thêm vật lớn mới cạnh gốc cây/đổi hình cây mà muốn có bóng mềm thì phải mount nó cùng lúc cảnh (không lazy), hoặc đổi `key` của ContactShadows để chụp lại.
+- **Khối "Đọc tiếp" / "Đọc thêm"** dựng ở server trong ISR (5 phút ước / 2 phút bài) → ước/bài mới xuất hiện ở trang khác chậm tối đa 1 chu kỳ ISR; chấp nhận được. `getWishMore` lỗi (thiếu index…) trả rỗng, trang vẫn hiện.
 - **Click vs xoay**: `CalligraphyDesk` onClick bỏ qua nếu `pointer.moved > 7` (lib/runtime) để không mở khi đang orbit.
 - **Tờ ước trên cây KHÔNG còn bấm được (12/2026)**: đã gỡ hộp va chạm `hitRef` + `onClick`; các mục Nhật ký lỗi về bấm tờ giấy bên dưới chỉ còn giá trị lịch sử.
 - **Vị trí điều ước tất định**: dựa trên `anchorFor(id, theme)` — đừng đổi seed/PRNG nếu không muốn mọi tờ đổi chỗ.

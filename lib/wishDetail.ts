@@ -1,6 +1,7 @@
 // Server-only: đọc 1 điều ước ĐÃ ĐĂNG theo số #N cho trang chi tiết /dieu-uoc/[no] + ảnh chia sẻ OG.
 import 'server-only'
 import { cache } from 'react'
+import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { revalidatePath } from 'next/cache'
 import { getAdminDb, isAdminConfigured } from './firebase.admin'
 import { SEED_WISHES } from './wishes'
@@ -88,3 +89,59 @@ export function revalidateWishPage(no: unknown, shareKey?: unknown) {
     console.warn('[revalidateWishPage]', e)
   }
 }
+
+/** Điều ước rút gọn cho khối "Đọc tiếp" ở trang chi tiết. */
+export type WishLite = { no: number; text: string; theme: string; verified: boolean; achieved: boolean }
+export type WishMore = { older: WishLite | null; newer: WishLite | null; related: WishLite[] }
+
+const lite = (w: PublicWish): WishLite | null =>
+  typeof w.no === 'number'
+    ? { no: w.no, text: w.text.length > 160 ? `${w.text.slice(0, 159).trimEnd()}…` : w.text, theme: w.theme, verified: w.verified, achieved: w.achieved }
+    : null
+
+/**
+ * Khối "Đọc tiếp" (giữ người đọc ở lại): ước LIỀN TRƯỚC / LIỀN SAU theo giờ gửi + vài ước CÙNG CHỦ ĐỀ
+ * gửi gần đó. Chạy lúc dựng ISR (5 phút/lần) -> ~4 truy vấn nhỏ (≤ ~15 lượt đọc), chỉ dùng index sẵn có
+ * (status,createdAt) + (status,theme,createdAt). Lỗi -> rỗng (trang vẫn hiện).
+ */
+export const getWishMore = cache(async (w: PublicWish): Promise<WishMore> => {
+  const empty: WishMore = { older: null, newer: null, related: [] }
+  if (!isAdminConfigured) {
+    const seeds = SEED_WISHES.filter((x) => x.no && x.no !== w.no)
+    const toLite = (x: (typeof SEED_WISHES)[number]): WishLite => ({ no: x.no!, text: x.text, theme: x.theme, verified: !!x.verified, achieved: !!x.achieved })
+    const older = SEED_WISHES.find((x) => x.no === (w.no ?? 0) - 1)
+    const newer = SEED_WISHES.find((x) => x.no === (w.no ?? 0) + 1)
+    return {
+      older: older ? toLite(older) : null,
+      newer: newer ? toLite(newer) : null,
+      related: seeds.filter((x) => x.no !== older?.no && x.no !== newer?.no).slice(0, 4).map(toLite),
+    }
+  }
+  try {
+    const col = getAdminDb()!.collection('wishes').where('status', '==', 'approved')
+    const at = Timestamp.fromMillis(w.createdAt)
+    const pick = (docs: QueryDocumentSnapshot[]) =>
+      docs.filter((d) => d.id !== w.id).map((d) => lite(publicWish(d))).filter((x): x is WishLite => !!x)
+    const [olderSnap, newerSnap, nearSnap] = await Promise.all([
+      col.where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(2).get(),
+      // limitToLast trên thứ tự giảm dần = những tờ NGAY SAU mốc này (khỏi cần index tăng dần)
+      col.where('createdAt', '>', at).orderBy('createdAt', 'desc').limitToLast(2).get(),
+      col.where('theme', '==', w.theme).where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(6).get(),
+    ])
+    const older = pick(olderSnap.docs)[0] ?? null
+    const newerList = pick(newerSnap.docs)
+    const newer = newerList[newerList.length - 1] ?? null
+    const skip = new Set([w.no, older?.no, newer?.no])
+    let related = pick(nearSnap.docs).filter((x) => !skip.has(x.no))
+    if (related.length < 4) {
+      // ước đầu tiên của chủ đề: lấy thêm các tờ mới nhất cùng chủ đề
+      const fill = await col.where('theme', '==', w.theme).orderBy('createdAt', 'desc').limit(8).get()
+      for (const x of pick(fill.docs)) if (!skip.has(x.no) && !related.some((r) => r.no === x.no)) related.push(x)
+    }
+    related = related.slice(0, 4)
+    return { older, newer, related }
+  } catch (e) {
+    console.error('[getWishMore]', e)
+    return empty
+  }
+})

@@ -9,6 +9,7 @@ import NavDock from './ui/NavDock'
 import Toast from './ui/Toast'
 import Loader from './ui/Loader'
 import WishStats from './ui/WishStats'
+import RecentTicker from './ui/RecentTicker'
 
 // Canvas chỉ render ở client (Three.js cần window)
 const WishTreeCanvas = dynamic(() => import('./WishTreeCanvas'), {
@@ -33,10 +34,7 @@ export default function HomeClient() {
 
       <WeatherPanel />
 
-      <div className="ui hint">
-        Mỗi <b>tờ giấy</b> là một điều ước, bấm <b>số điều ước</b> ở góc trên để đọc. Mở <b>Menu</b> ở góc dưới để viết điều ước hoặc vào{' '}
-        <b>Trải lòng</b> kể chuyện dài hơn.
-      </div>
+      <RecentTicker />
 
       <Composer />
       <NavDock />
