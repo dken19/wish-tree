@@ -8,10 +8,10 @@ import { getAdminDb, isAdminConfigured } from './firebase.admin'
 import { SKILL_CATEGORIES } from './skills'
 import { THEMES, THEME_KEYS, isThemeKey } from './themes'
 import { formatNo, formatWishTime } from './wishMeta'
-import { getWishByNo, parseWishNo } from './wishDetail'
+import { getWishByNo, getWishMore, parseWishNo, type WishLite } from './wishDetail'
 import { publicWish, type PublicWish } from './wishServer'
 import { SEED_WISHES } from './wishes'
-import { getPostByNo, livePosts } from './forumServer'
+import { getPostByNo, livePosts, relatedPosts } from './forumServer'
 import { postPath } from './forum'
 
 export const SITE = 'https://cayuocnguyen.io.vn'
@@ -58,6 +58,7 @@ const FEATURES = `## Tính năng
 - **Điều ước có ảnh** (người đăng nhập): đính kèm 1 ảnh khi viết, ảnh được nén gọn.
 - **Điều ước riêng tư** (người đăng nhập): không treo trên cây, không hiện ở danh sách/tìm kiếm — chỉ ai có link riêng mới mở được. Đổi qua lại Công khai/Riêng tư bất cứ lúc nào.
 - **Trang riêng mỗi điều ước** (${u('/dieu-uoc/1')}): nút sao chép link / chia sẻ, ảnh xem trước riêng khi gửi qua Zalo, Messenger, Facebook; chủ nhân chọn giao diện (Giấy đỏ, Trăng đêm, Hoa đào, Ngọc bích, Hoàng kim) và khung (Đông Sơn, Mây lành, Tre xanh, Chỉ thêu, Hoa sen). Cuối trang có "Đọc tiếp": điều ước liền trước/liền sau và vài điều ước cùng chủ đề.
+- **Dải "Vừa treo"** ở đáy trang chủ: lần lượt hiện các điều ước mới nhất, bấm vào để đọc trang của điều ước đó.
 - **Thả cảm xúc** cho điều ước: tim (thương), cỏ bốn lá (chúc may mắn), ngôi sao (tin là sẽ thành) — cần đăng nhập Google.
 - **Bình luận động viên & báo cáo** dưới mỗi điều ước (cần đăng nhập). Đủ 3 báo cáo thì tự ẩn chờ xem lại.
 - **Gốc Cây Tâm Sự** (${u('/tam-su')}): diễn đàn bài dài (đến 6000 ký tự) theo chủ đề Tâm sự, Tình yêu, Gia đình, Học tập, Công việc, Bạn bè, Chuyện vặt; đăng tên hoặc ẩn danh; gắn kèm 1 điều ước (chọn ước đã treo hoặc viết mới); in đậm/nghiêng/tô sáng/trích dẫn; kèm tối đa 3 ảnh (xem dạng slide); hồi âm có **nhãn dán** (Ôm cái nào, Cố lên nha…) và biểu cảm; nút "Ôm một cái". Cần đăng nhập Google để viết/hồi âm; ai cũng đọc được.
@@ -194,6 +195,26 @@ ${skillsMd()}
 const md = (title: string, body: string) => `# ${title}\n\n${body.trim()}\n`
 const back = `\n\n---\nXem thêm: [Trang chủ](${SITE}) · [llms.txt](${u('/llms.txt')}) · [Sơ đồ trang](${u('/sitemap.xml')})`
 
+const liteLine = (w: WishLite) =>
+  `- [${formatNo(w.no)}](${u(`/dieu-uoc/${w.no}`)}) · ${isThemeKey(w.theme) ? THEMES[w.theme].label : w.theme} — “${w.text}”`
+
+/** Mục "Đọc tiếp" trong Markdown trang điều ước (giống khối cuối trang HTML). */
+async function wishMoreMd(w: PublicWish): Promise<string> {
+  const { older, newer, related } = await getWishMore(w)
+  const lines = [
+    older && `- Ước trước: ${liteLine(older).slice(2)}`,
+    newer && `- Ước sau: ${liteLine(newer).slice(2)}`,
+    ...related.map(liteLine),
+  ].filter(Boolean)
+  return lines.length ? `\n\n## Đọc tiếp\n\n${lines.join('\n')}` : ''
+}
+
+/** Mục "Đọc thêm" trong Markdown bài Trải lòng. */
+async function relatedPostsMd(no: number, topic: string): Promise<string> {
+  const rel = await relatedPosts(no, topic)
+  return rel.length ? `\n\n## Đọc thêm\n\n${rel.map((p) => `- [${p.title}](${u(postPath(p.no))}) — ${p.author ?? 'Ẩn danh'}`).join('\n')}` : ''
+}
+
 /** Markdown cho 1 đường dẫn (Accept: text/markdown). null = không có trang -> 404. */
 export async function pageMarkdown(path: string): Promise<string | null> {
   const p = path.replace(/\/+$/, '') || '/'
@@ -249,7 +270,7 @@ export async function pageMarkdown(path: string): Promise<string | null> {
       post.title,
       `${post.body}\n\n- Người viết: ${post.author ?? 'Ẩn danh'}\n- Đăng lúc: ${formatWishTime(post.createdAt) || 'không rõ'} (giờ Việt Nam)\n- Hồi âm: ${post.replyCount} · Cái ôm: ${post.hugCount}${
         post.wish ? `\n- Điều ước kèm theo: ${formatNo(post.wish.no)} “${post.wish.text}” (${u(`/dieu-uoc/${post.wish.no}`)})` : ''
-      }\n- Link: ${u(postPath(post.no))}${back}`
+      }\n- Link: ${u(postPath(post.no))}${await relatedPostsMd(post.no, post.topic)}${back}`
     )
   }
   const m = p.match(/^\/dieu-uoc\/([^/]+)$/)
@@ -262,7 +283,7 @@ export async function pageMarkdown(path: string): Promise<string | null> {
       `Điều ước ${formatNo(w.no)}`,
       `> ${w.text}\n\n- Người viết: ${w.author || 'Ẩn danh'}\n- Chủ đề: ${theme}\n- Gửi lúc: ${formatWishTime(w.createdAt) || 'không rõ'} (giờ Việt Nam)\n- Tiến độ: ${
         w.achieved ? 'Đã đạt được' : 'Đang cố gắng'
-      }\n- Bình luận: ${w.commentCount}\n- Link chia sẻ: ${u(`/dieu-uoc/${w.no}`)}${back}`
+      }\n- Bình luận: ${w.commentCount}\n- Link chia sẻ: ${u(`/dieu-uoc/${w.no}`)}${await wishMoreMd(w)}${back}`
     )
   }
   return null

@@ -67,10 +67,24 @@ export default async function WishDetailPage({ params }: Props) {
     author: { '@type': 'Person', name: w.author || 'Ẩn danh' },
     commentCount: w.commentCount,
     isPartOf: { '@id': 'https://cayuocnguyen.io.vn/#website' },
+    // các điều ước kế bên / cùng chủ đề (khối "Đọc tiếp") — giúp Google + AI agent đi tiếp
+    relatedLink: [more.older, more.newer, ...more.related]
+      .filter((x) => !!x)
+      .map((x) => `https://cayuocnguyen.io.vn/dieu-uoc/${x!.no}`),
+  }
+  const crumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Cây Ước Nguyện', item: 'https://cayuocnguyen.io.vn/' },
+      { '@type': 'ListItem', position: 2, name: 'Tất cả điều ước', item: 'https://cayuocnguyen.io.vn/dieu-uoc' },
+      { '@type': 'ListItem', position: 3, name: `Điều ước ${formatNo(w.no)}` },
+    ],
   }
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs).replace(/</g, '\\u003c') }} />
       <WishDetail wish={w} more={more} />
     </>
   )

@@ -138,3 +138,9 @@ export function revalidatePost(no: unknown) {
     console.warn('[revalidatePost]', e)
   }
 }
+
+/** "Đọc thêm" cuối bài: ≤n bài đang hiện, CÙNG CHỦ ĐỀ trước rồi bài mới nhất (dùng memo livePosts). */
+export async function relatedPosts(no: number, topic: string, n = 4): Promise<ForumPost[]> {
+  const others = (await livePosts().catch(() => [] as ForumPost[])).filter((x) => x.no !== no)
+  return [...others.filter((x) => x.topic === topic), ...others.filter((x) => x.topic !== topic)].slice(0, n)
+}
