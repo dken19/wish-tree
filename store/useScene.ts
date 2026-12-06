@@ -1,7 +1,6 @@
 'use client'
 import { create } from 'zustand'
 import type { Condition } from '@/lib/weather'
-import type { Wish } from '@/lib/wishes'
 import type { AuthUser } from '@/lib/auth'
 
 export type WishStats = { approved: number; pending: number }
@@ -11,15 +10,7 @@ type SceneState = {
   cond: Condition
   setCond: (cond: Condition) => void
 
-  // Điều ước
-  wishes: Wish[]
-  setWishes: (w: Wish[]) => void
-  /** Ước vừa gửi (đã duyệt) -> treo ngay lên cây, không chờ tải lại. */
-  addWish: (w: Wish) => void
-  /** Sửa 1 ước trên cây sau khi mình thả cảm xúc / bình luận (cây không realtime -> tự cập nhật số). */
-  patchWish: (id: string, patch: Partial<Wish>) => void
-  openWish: Wish | null
-  setOpenWish: (w: Wish | null) => void
+  // Điều ước: cây chỉ treo SỐ tờ = stats.approved (không tải nội dung, không bấm đọc)
   /** Số điều ước trên cây (approved) + đang chờ duyệt (pending) — từ /api/wishes/stats. null = chưa tải. */
   stats: WishStats | null
   setStats: (s: WishStats | null) => void
@@ -52,21 +43,6 @@ export const useScene = create<SceneState>((set) => ({
   cond: 'clear',
   setCond: (cond) => set({ cond }),
 
-  wishes: [],
-  setWishes: (w) =>
-    // giữ ước vừa thêm tay nếu danh sách tải về (cache) chưa có nó
-    set((s) => {
-      const have = new Set(w.map((x) => x.id))
-      return { wishes: [...s.wishes.filter((x) => x.local && !have.has(x.id)), ...w] }
-    }),
-  patchWish: (id, patch) =>
-    set((s) => ({
-      wishes: s.wishes.map((x) => (x.id === id ? { ...x, ...patch } : x)),
-      openWish: s.openWish?.id === id ? { ...s.openWish, ...patch } : s.openWish,
-    })),
-  addWish: (w) => set((s) => ({ wishes: [{ ...w, local: true }, ...s.wishes.filter((x) => x.id !== w.id)] })),
-  openWish: null,
-  setOpenWish: (w) => set({ openWish: w }),
   stats: null,
   setStats: (st) => set({ stats: st }),
   bumpStats: (status) =>

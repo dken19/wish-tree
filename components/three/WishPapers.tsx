@@ -1,40 +1,29 @@
 'use client'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { anchorFor, tipFor } from '@/lib/tree'
-import { windRef, pointer } from '@/lib/runtime'
+import { windRef } from '@/lib/runtime'
 import { useScene } from '@/store/useScene'
-import { THEMES } from '@/lib/themes'
-import type { Wish } from '@/lib/wishes'
+import { THEMES, THEME_KEYS } from '@/lib/themes'
+import { MAX_RENDER_DESKTOP, MAX_RENDER_MOBILE } from '@/lib/wishes'
+import { useIsMobile } from './useIsMobile'
 
 const STRING_LEN = 0.14
 const PW = 0.2
 const PH = 0.28
 
-function makeGlowTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')!
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grd.addColorStop(0, 'rgba(255,236,170,.95)')
-  grd.addColorStop(0.4, 'rgba(255,205,120,.45)')
-  grd.addColorStop(1, 'rgba(255,205,120,0)')
-  g.fillStyle = grd
-  g.fillRect(0, 0, 128, 128)
-  return new THREE.CanvasTexture(c)
-}
-
-// Điều ước ĐÃ DUYỆT — click được để đọc. Một InstancedMesh cho mọi tờ.
+// Tờ ước ĐÃ DUYỆT treo trên cây — CHỈ để ngắm, KHÔNG bấm đọc (đọc ở /dieu-uoc).
+// Số tờ = stats.approved (/api/wishes/stats, chặn trần theo máy) -> cây không cần tải nội dung
+// ước nào. Vị trí/màu tất định theo THỨ TỰ tờ (seed `p<i>`): ước mới chỉ thêm tờ, tờ cũ không nhảy.
 export default function WishPapers() {
-  const wishes = useScene((s) => s.wishes)
-  const setOpenWish = useScene((s) => s.setOpenWish)
+  const approved = useScene((s) => s.stats?.approved ?? 0)
+  const mobile = useIsMobile()
+  const count = Math.min(approved, mobile ? MAX_RENDER_MOBILE : MAX_RENDER_DESKTOP)
 
   const paperRef = useRef<THREE.InstancedMesh>(null)
   const stringRef = useRef<THREE.InstancedMesh>(null)
   const linkRef = useRef<THREE.InstancedMesh>(null)
-  const hitRef = useRef<THREE.InstancedMesh>(null)
-  const count = wishes.length
 
   const paperGeo = useMemo(() => {
     const g = new THREE.PlaneGeometry(PW, PH)
@@ -52,23 +41,13 @@ export default function WishPapers() {
     g.translate(0, -0.5, 0)
     return g
   }, [])
-  // Hộp va chạm VÔ HÌNH (to hơn tờ giấy, có chiều sâu) để bấm trúng từ mọi góc:
-  // mặt phẳng giấy quá nhỏ & hay nghiêng cạnh -> raycast trượt. Box thì không.
-  // Nới rộng vừa phải vì tờ giấy ở xa chiếu ra màn hình rất nhỏ (~8-18px) lại
-  // đung đưa + camera tự xoay -> con trỏ dễ trôi; vẫn nhỏ hơn khoảng cách giữa
-  // các tờ nên không bấm nhầm tờ bên cạnh.
-  const hitGeo = useMemo(() => {
-    const g = new THREE.BoxGeometry(0.46, 0.64, 0.34)
-    g.translate(0, -(STRING_LEN + PH / 2), 0)
-    return g
-  }, [])
-
   // Vị trí + nhịp lắc tất định cho từng điều ước
   const data = useMemo(
     () =>
-      wishes.map((w) => {
-        const anchor = anchorFor(w.id, w.theme)
-        const tip = tipFor(w.theme)
+      Array.from({ length: count }, (_, i) => {
+        const theme = THEME_KEYS[i % THEME_KEYS.length]
+        const anchor = anchorFor(`p${i}`, theme)
+        const tip = tipFor(theme)
         const seed = (anchor[0] * 53 + anchor[2] * 17) % (Math.PI * 2)
         return {
           anchor: new THREE.Vector3(...anchor),
@@ -76,14 +55,11 @@ export default function WishPapers() {
           yaw: seed,
           phase: Math.abs(seed) * 3,
           swing: 0.8 + (Math.abs(seed) % 0.4),
-          color: THEMES[w.theme]?.color ?? '#d6243a',
+          color: THEMES[theme].color,
         }
       }),
-    [wishes]
+    [count]
   )
-
-  const glowTex = useMemo(() => makeGlowTexture(), [])
-  const featured = useMemo(() => data.slice(0, Math.min(6, data.length)), [data])
 
   useLayoutEffect(() => {
     const paper = paperRef.current
@@ -117,7 +93,6 @@ export default function WishPapers() {
     const wind = windRef.current
     const paper = paperRef.current
     const string = stringRef.current
-    const hit = hitRef.current
     if (!paper || !string) return
     for (let i = 0; i < data.length; i++) {
       const d = data[i]
@@ -127,31 +102,10 @@ export default function WishPapers() {
       dummy.updateMatrix()
       paper.setMatrixAt(i, dummy.matrix)
       string.setMatrixAt(i, dummy.matrix)
-      hit?.setMatrixAt(i, dummy.matrix)
     }
     paper.instanceMatrix.needsUpdate = true
     string.instanceMatrix.needsUpdate = true
-    if (hit) {
-      hit.instanceMatrix.needsUpdate = true
-      // Ma trận thể hiện đổi mỗi frame (tờ giấy đung đưa) nhưng three CHỈ tính
-      // boundingSphere 1 lần (lazy). Nếu lần tính rơi vào frame 0 (ma trận còn
-      // identity) thì cầu kẹt ở gốc toạ độ, raycast loại tia sớm -> KHÔNG tờ nào
-      // bấm được (click xuyên qua, trúng thiền viện/bàn phía sau -> đổi cảnh).
-      // Đặt null để raycast tự tính lại từ ma trận hiện tại mỗi lần bấm.
-      hit.boundingSphere = null
-    }
   })
-
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    if (pointer.moved > 7) return // đang xoay cây, bỏ qua
-    if (e.instanceId == null) return
-    e.stopPropagation()
-    const w: Wish | undefined = wishes[e.instanceId]
-    if (w) setOpenWish(w)
-  }
-  const setCursor = (c: string) => {
-    if (typeof document !== 'undefined') document.body.style.cursor = c
-  }
 
   if (count === 0) return null
 
@@ -172,60 +126,6 @@ export default function WishPapers() {
           emissiveIntensity={0.35}
         />
       </instancedMesh>
-      {/* Hộp bấm vô hình (to hơn, có chiều sâu) — nhận click thay cho mặt giấy.
-          KHÔNG dùng visible={false} vì raycaster bỏ qua object ẩn. */}
-      <instancedMesh
-        ref={hitRef}
-        args={[hitGeo, undefined, count]}
-        frustumCulled={false}
-        onClick={handleClick}
-        onPointerOver={() => setCursor('pointer')}
-        onPointerOut={() => setCursor('auto')}
-      >
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </instancedMesh>
-      <FeaturedGlow tex={glowTex} items={featured} />
-    </group>
-  )
-}
-
-// Hào quang lấp lánh cho vài tờ "nổi bật" để mời người dùng click.
-function FeaturedGlow({
-  tex,
-  items,
-}: {
-  tex: THREE.Texture
-  items: { anchor: THREE.Vector3 }[]
-}) {
-  const group = useRef<THREE.Group>(null)
-  useFrame((state) => {
-    const t = state.clock.elapsedTime
-    const g = group.current
-    if (!g) return
-    g.children.forEach((child, i) => {
-      const sp = child as THREE.Sprite
-      const k = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.7))
-      ;(sp.material as THREE.SpriteMaterial).opacity = k
-      const s = 0.8 + 0.25 * k
-      sp.scale.set(s, s, 1)
-    })
-  })
-  return (
-    <group ref={group}>
-      {items.map((it, i) => (
-        <sprite
-          key={i}
-          position={[it.anchor.x, it.anchor.y - 0.26, it.anchor.z]}
-          scale={[0.95, 0.95, 1]}
-        >
-          <spriteMaterial
-            map={tex}
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </sprite>
-      ))}
     </group>
   )
 }

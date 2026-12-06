@@ -16,7 +16,7 @@ Trang chủ là **cây 3D treo điều ước (giấy đỏ)**, có gió + trờ
 
 **Thông báo** trong web: chuông `NotificationBell` (trang chủ + mọi PageShell), server ghi `notifications` qua `lib/notify` khi có hồi âm/ôm/bình luận/cảm xúc; realtime qua doc nhỏ `notifyPing/{uid}` (người đăng nhập nghe bằng Firestore client nạp lười, `lib/notifyPing`), không poll.
 
-**Cây KHÔNG realtime (đỡ phí đọc):** `DataBridge` tải `/api/wishes/tree` (phân trang con trỏ 50 ước/trang, CDN 60s); ước vừa gửi do `Composer` tự thêm (`useScene.addWish`). Client chỉ dùng Firebase Auth + Firestore cho chuông, cả hai nạp lười (`lib/firebase.client`). Phòng Rừng Trúc / presence ĐÃ GỠ HẲN (12/2026); thiền viện trên núi chỉ trang trí.
+**Cây chỉ để ngắm (đỡ phí đọc, 12/2026):** KHÔNG bấm tờ giấy để đọc nữa (đã gỡ `WishCard` + `/api/wishes/tree`); `WishPapers` treo đúng số tờ = `stats.approved` (`/api/wishes/stats`, chặn trần 200/500), vị trí tất định theo thứ tự tờ; gửi ước đã duyệt → `bumpStats` thêm 1 tờ. Đọc ước ở `/dieu-uoc`. Client chỉ dùng Firebase Auth + Firestore cho chuông, cả hai nạp lười (`lib/firebase.client`). Phòng Rừng Trúc / presence ĐÃ GỠ HẲN (12/2026); thiền viện trên núi chỉ trang trí.
 
 **Stack:** Node.js **24 LTS** (`engines` trong package.json → Vercel dùng đúng bản; `.nvmrc`; CI `node-version: '24'`) · Next.js 16.4 (App Router, Turbopack) · React 19 · React Three Fiber v9 + drei + three 0.184 · Zustand · Firebase (client đọc Firestore, Admin SDK ghi/duyệt) · next/font · Vercel Analytics (`<Analytics />` ở `app/layout.tsx`).
 

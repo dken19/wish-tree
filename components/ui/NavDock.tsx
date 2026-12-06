@@ -21,7 +21,6 @@ const ITEMS: Item[] = [
     run: () => {
       const s = useScene.getState()
       s.setComposerOpen(false)
-      s.setOpenWish(null)
     },
   },
   {

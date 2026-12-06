@@ -1,4 +1,4 @@
-// Lớp dữ liệu điều ước: kiểu dữ liệu, dữ liệu seed, và tải ước cho cây (/api/wishes/tree).
+// Lớp dữ liệu điều ước: kiểu dữ liệu + dữ liệu seed. Cây 3D KHÔNG tải nội dung ước (chỉ số đếm, /api/wishes/stats).
 import type { ThemeKey } from './themes'
 import type { ReactionCounts } from './reactions'
 import type { WishImage } from './wishMeta'
@@ -20,11 +20,10 @@ export type Wish = {
   achieved?: boolean // người viết tự đánh dấu "Đã đạt được" (/tai-khoan)
   image?: WishImage | null // ảnh đính kèm (chỉ người đăng nhập)
   frame?: WishFrameKey | null // khung trang trí do chủ nhân chọn (chỉ người đăng nhập)
-  local?: boolean // client tự thêm ngay sau khi gửi (chưa có trong danh sách tải về)
   skin?: WishSkinKey | null // giao diện do chủ nhân chọn (chỉ người đăng nhập) -> thẻ đọc + vé danh sách + trang chi tiết
 }
 
-// Số tờ tối đa render cùng lúc (nhẹ cho mobile)
+// Số tờ tối đa treo trên cây cùng lúc (nhẹ cho mobile) — WishPapers
 export const MAX_RENDER_DESKTOP = 500
 export const MAX_RENDER_MOBILE = 200
 
@@ -61,67 +60,3 @@ export const SEED_WISHES: Wish[] = ([
   // ...và 1 tờ "Đã đạt được" để xem dấu mộc
   ...(process.env.NODE_ENV !== 'production' && i === 3 ? { achieved: true } : {}),
 }))
-
-// Ước mình vừa gửi (đã hiện ngay): nhớ ~10 phút ở localStorage để tải lại trang vẫn thấy,
-// dù /api/wishes/tree còn cache CDN 60s chưa có nó.
-const RECENT_KEY = 'wt:recentWishes'
-const RECENT_MS = 10 * 60_000
-
-function readRecent(): Wish[] {
-  try {
-    const arr = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as Wish[]
-    return Array.isArray(arr) ? arr.filter((w) => Date.now() - w.createdAt < RECENT_MS) : []
-  } catch {
-    return []
-  }
-}
-
-/** Ghi nhớ ước vừa gửi (đã duyệt) để gộp vào lần tải sau. */
-export function rememberRecentWish(w: Wish) {
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify([w, ...readRecent()].slice(0, 10)))
-  } catch {
-    /* hết chỗ / chế độ riêng tư -> bỏ qua */
-  }
-}
-
-type ApiWish = Omit<Wish, 'author' | 'no' | 'theme'> & { author?: string | null; no?: number | null; theme: string }
-
-/**
- * Tải điều ước đã duyệt cho cây (KHÔNG realtime): GET /api/wishes/tree theo TRANG (50 ước/trang,
- * cache CDN 60s). Gọi `onList` sau MỖI trang (cây có giấy ngay từ trang đầu), rồi tải trang kế
- * khi trình duyệt rảnh — chỉ tới khi đủ sức chứa của cây (mobile 200 / desktop 500) hoặc hết ước.
- * Không cần Firestore SDK ở client. Lỗi trang đầu -> seed. Gộp thêm ước mình vừa gửi (localStorage).
- * Trả hàm huỷ.
- */
-export function loadTreeWishes(onList: (wishes: Wish[]) => void): () => void {
-  let cancelled = false
-  const max =
-    matchMedia('(pointer:coarse)').matches || window.innerWidth < 760 ? MAX_RENDER_MOBILE : MAX_RENDER_DESKTOP
-  const idle = (fn: () => void) =>
-    'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 500)
-
-  async function page(before: number | null, acc: Wish[]) {
-    let j: { items: ApiWish[]; next: number | null }
-    try {
-      const r = await fetch(`/api/wishes/tree${before ? `?before=${before}` : ''}`)
-      if (!r.ok) throw new Error(String(r.status))
-      j = await r.json()
-    } catch (e) {
-      console.error('loadTreeWishes lỗi', e)
-      if (!acc.length && !cancelled) onList(SEED_WISHES)
-      return
-    }
-    if (cancelled) return
-    const list = acc.concat(
-      j.items.map((w) => ({ ...w, theme: w.theme as ThemeKey, author: w.author ?? undefined, no: w.no ?? undefined }))
-    )
-    const have = new Set(list.map((w) => w.id))
-    onList([...readRecent().filter((w) => !have.has(w.id)), ...list].slice(0, max))
-    if (j.next && list.length < max) idle(() => !cancelled && page(j.next, list))
-  }
-  page(null, [])
-  return () => {
-    cancelled = true
-  }
-}

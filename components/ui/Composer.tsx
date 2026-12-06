@@ -7,7 +7,6 @@ import { MAX_WISH_LEN, validateWish } from '@/lib/profanity'
 import { useScene } from '@/store/useScene'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { signInGoogle, signOutUser, getIdToken } from '@/lib/auth'
-import { rememberRecentWish, type Wish } from '@/lib/wishes'
 import Icon from './Icon'
 import { shrinkImage } from '@/lib/imageResize'
 import LacBird from './LacBird'
@@ -29,7 +28,6 @@ export default function Composer() {
   const setUser = useScene((s) => s.setUser)
   const stats = useScene((s) => s.stats)
   const bumpStats = useScene((s) => s.bumpStats)
-  const addWish = useScene((s) => s.addWish)
 
   const [theme, setTheme] = useState<ThemeKey>('thi')
   const [text, setText] = useState('')
@@ -142,25 +140,9 @@ export default function Composer() {
         return
       }
       const approved = data?.status === 'approved'
-      if (approved && typeof data.id === 'string') {
-        // treo ngay lên cây (không realtime) + nhớ để tải lại trang vẫn thấy
-        const w: Wish = {
-          id: data.id,
-          text: text.trim(),
-          theme,
-          author: typeof data.author === 'string' ? data.author : undefined,
-          createdAt: Date.now(),
-          no: typeof data.no === 'number' ? data.no : undefined,
-          commentCount: 0,
-          verified: !!user,
-          reactions: {},
-          image: data.image ?? null,
-        }
-        addWish(w)
-        rememberRecentWish(w)
-      }
       // Vị trí trong hàng chờ = số đang chờ (trước khi cộng) + 1
       const queuePos = stats ? stats.pending + 1 : null
+      // cây treo theo số đếm: +1 approved -> thêm 1 tờ ngay
       bumpStats(approved ? 'approved' : 'pending')
       const tag = typeof data?.no === 'number' ? ` #${data.no}` : ''
       showToast(

@@ -4,7 +4,6 @@ import DataBridge from './DataBridge'
 import AuthBridge from './AuthBridge'
 import SkyBackdrop from './ui/SkyBackdrop'
 import WeatherPanel from './ui/WeatherPanel'
-import WishCard from './ui/WishCard'
 import Composer from './ui/Composer'
 import NavDock from './ui/NavDock'
 import Toast from './ui/Toast'
@@ -35,11 +34,10 @@ export default function HomeClient() {
       <WeatherPanel />
 
       <div className="ui hint">
-        Chạm <b>tờ giấy</b> để đọc. Mở <b>Menu</b> ở góc dưới để viết điều ước hoặc vào{' '}
+        Mỗi <b>tờ giấy</b> là một điều ước, bấm <b>số điều ước</b> ở góc trên để đọc. Mở <b>Menu</b> ở góc dưới để viết điều ước hoặc vào{' '}
         <b>Trải lòng</b> kể chuyện dài hơn.
       </div>
 
-      <WishCard />
       <Composer />
       <NavDock />
       <Toast />

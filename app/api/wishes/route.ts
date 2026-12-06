@@ -149,7 +149,7 @@ export async function POST(req: Request) {
   // nhiệm vụ "Người Gieo Ước" (chỉ người đăng nhập)
   if (uid) await bumpStat(db, uid, 'wishes')
 
-  // author + image: để client treo ngay tờ giấy lên cây (không chờ cache /api/wishes/tree)
+  // status=approved -> client cộng stats.approved, cây treo thêm 1 tờ ngay (không tải nội dung ước)
   return NextResponse.json({
     ok: true,
     id: ref.id,

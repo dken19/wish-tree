@@ -102,8 +102,6 @@ export default function Reactions({
         return
       }
       setLocal({ id: wishId, counts: j.counts ?? nextCounts, mine: j.mine ?? nextMine })
-      // cây không realtime: ghi số mới vào store để mở lại thẻ không hiện số cũ
-      useScene.getState().patchWish(wishId, { reactions: j.counts ?? nextCounts })
       onMine?.(j.mine ?? nextMine)
     } catch {
       setLocal({ id: wishId, counts: c, mine: m })

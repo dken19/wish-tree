@@ -54,7 +54,7 @@ export default function AboutPage() {
             Điều ước ẩn danh sẽ được kiểm duyệt trước khi hiện lên.
           </li>
           <li>
-            <b>Đọc điều ước</b> của mọi người ngay trên cây hoặc ở trang{" "}
+            <b>Đọc điều ước</b> của mọi người ở trang{" "}
             <Link href="/dieu-uoc">Tất cả điều ước</Link>, lọc theo chủ đề.
           </li>
           <li>
