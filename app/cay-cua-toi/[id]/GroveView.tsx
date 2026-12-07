@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import PageShell from '@/components/ui/PageShell'
@@ -11,7 +12,13 @@ import { validateWish } from '@/lib/profanity'
 import { GROVE_LIMITS, GROVE_PATH, groveInviteUrl, type GroveDetail, type GrovePreview, type GroveWish } from '@/lib/grove'
 import { splitWishTime } from '@/lib/wishMeta'
 import { useScene } from '@/store/useScene'
-import { Avatar, DEMO, GroveTree, LoginCard, api, copyText, demoDetail, useAuthGate } from '../shared'
+import { Avatar, DEMO, LoginCard, api, copyText, demoDetail, useAuthGate } from '../shared'
+
+// cây 3D thu nhỏ: chỉ tải three/R3F trên client, sau khi trang đã hiện
+const GroveTree3D = dynamic(() => import('@/components/three/GroveTree3D'), {
+  ssr: false,
+  loading: () => <div className="gv-3d gv-3d-wait" aria-hidden />,
+})
 
 type Tab = 'uoc' | 'nguoi' | 'cai-dat'
 type State =
@@ -92,7 +99,7 @@ function JoinCard({ preview, code, onJoined }: { preview: GrovePreview; code: st
   const [err, setErr] = useState('')
   return (
     <div className="gv-join">
-      <GroveTree wishes={[]} />
+      <GroveTree3D wishes={[]} />
       <p className="gv-join-k">Bạn được mời vào cây</p>
       <h2>{preview.name}</h2>
       {preview.desc && <p className="gv-join-desc">{preview.desc}</p>}
@@ -163,12 +170,60 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState('')
   const [active, setActive] = useState<string | null>(null)
+  const [view, setView] = useState<'slide' | 'list'>('slide')
   const lock = useRef(false)
+  const rail = useRef<HTMLDivElement>(null)
+  const raf = useRef(0)
+  const wishes = grove.wishes
+  // tờ đang xem: mặc định tờ mới nhất; tờ đã bị gỡ thì về tờ đầu
+  const cur = active && wishes.some((w) => w.id === active) ? active : (wishes[0]?.id ?? null)
+  const idx = Math.max(0, wishes.findIndex((w) => w.id === cur))
 
+  const goTo = useCallback((i: number, smooth = true) => {
+    const el = rail.current
+    const card = el?.children[i] as HTMLElement | undefined
+    if (!el || !card) return
+    el.scrollTo({ left: card.offsetLeft - (el.clientWidth - card.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto' })
+  }, [])
+
+  // băng trượt: tờ nằm giữa khung = tờ đang xem (cây 3D xoay + làm nổi tờ đó)
+  const onRail = () => {
+    cancelAnimationFrame(raf.current)
+    raf.current = requestAnimationFrame(() => {
+      const el = rail.current
+      if (!el) return
+      const mid = el.scrollLeft + el.clientWidth / 2
+      let best = 0
+      let bestD = Infinity
+      Array.from(el.children).forEach((c, i) => {
+        const h = c as HTMLElement
+        const d = Math.abs(h.offsetLeft + h.offsetWidth / 2 - mid)
+        if (d < bestD) {
+          bestD = d
+          best = i
+        }
+      })
+      const id = wishes[best]?.id
+      if (id && id !== cur) setActive(id)
+    })
+  }
+  useEffect(() => () => cancelAnimationFrame(raf.current), [])
+
+  // bấm tờ trên cây 3D -> trượt tới tờ đó (hoặc cuộn tới trong danh sách)
   const pick = (wid: string) => {
     setActive(wid)
-    document.getElementById(`gw-${wid}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const i = wishes.findIndex((w) => w.id === wid)
+    if (view === 'slide') {
+      goTo(i)
+      rail.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    } else document.getElementById(`gw-${wid}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
+
+  // đổi chế độ xem: về băng trượt thì nhảy ngay tới tờ đang chọn
+  useEffect(() => {
+    if (view === 'slide') goTo(idx, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi đổi chế độ
+  }, [view])
 
   const send = async () => {
     const v = validateWish(text)
@@ -194,6 +249,7 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
       onChange({ ...grove, wishes: [wish, ...grove.wishes], wishCount: grove.wishCount + 1 })
       setText('')
       setActive(wish.id)
+      requestAnimationFrame(() => goTo(0))
       showToast('Đã treo điều ước lên cây của nhóm')
     } catch {
       setErr('Mạng chập chờn, thử lại nhé')
@@ -231,9 +287,110 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
   return (
     <>
       <div className="gv-stage">
-        <GroveTree wishes={grove.wishes} onPick={pick} active={active} />
-        {grove.wishes.length === 0 && <p className="gv-stage-empty">Cây còn trống. Treo tờ ước đầu tiên của nhóm nhé.</p>}
+        <GroveTree3D wishes={wishes} active={view === 'slide' ? cur : active} onPick={pick} />
+        {wishes.length === 0 ? (
+          <p className="gv-stage-empty">Cây còn trống. Treo tờ ước đầu tiên của nhóm nhé.</p>
+        ) : (
+          <p className="gv-stage-hint">Kéo ngang để xoay cây · bấm một tờ để đọc</p>
+        )}
       </div>
+
+      {wishes.length > 0 && (
+        <section className="gv-read" aria-labelledby="gv-read-h">
+          <div className="gv-read-head">
+            <h2 id="gv-read-h" className="gv-h3">
+              Điều ước trong cây
+              {view === 'slide' && (
+                <span className="gv-pos" aria-live="polite">
+                  {idx + 1}/{wishes.length}
+                </span>
+              )}
+            </h2>
+            <button className="pg-act" onClick={() => setView(view === 'slide' ? 'list' : 'slide')} aria-pressed={view === 'list'}>
+              <Icon name={view === 'slide' ? 'list' : 'leaf'} size={16} />
+              {view === 'slide' ? `Xem tất cả (${wishes.length})` : 'Xem dạng trượt'}
+            </button>
+          </div>
+
+          {view === 'slide' ? (
+            <div className="gv-slider">
+              <div className="gv-rail" ref={rail} onScroll={onRail} role="list" aria-label="Điều ước, vuốt ngang để xem">
+                {wishes.map((w) => {
+                  const t = isThemeKey(w.theme) ? THEMES[w.theme] : null
+                  return (
+                    <article
+                      key={w.id}
+                      role="listitem"
+                      className={`gv-slide${w.id === cur ? ' is-active' : ''}`}
+                      style={{ '--tk-c': t?.color } as React.CSSProperties}
+                      aria-current={w.id === cur || undefined}
+                    >
+                      <div className="gv-slide-top">
+                        {t && <span className="gv-slide-theme">{t.label}</span>}
+                        <span className="gv-slide-time">{shortTime(w.createdAt)}</span>
+                      </div>
+                      <p className="gv-slide-text">{w.text}</p>
+                      <div className="gv-slide-foot">
+                        <span className="gv-author">
+                          <Avatar name={w.author} photo={w.photo} size={24} />
+                          {w.author}
+                        </span>
+                        <WishActions w={w} owner={grove.role === 'owner'} busy={busy} onHeart={heart} onRemove={remove} />
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+              {wishes.length > 1 && (
+                <>
+                  <button className="gv-nav prev" aria-label="Điều ước trước" disabled={idx === 0} onClick={() => goTo(idx - 1)}>
+                    <Icon name="back" size={20} />
+                  </button>
+                  <button className="gv-nav next" aria-label="Điều ước sau" disabled={idx === wishes.length - 1} onClick={() => goTo(idx + 1)}>
+                    <Icon name="back" size={20} />
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <ol className="wl gv-wishes">
+              {wishes.map((w) => {
+                const [day, time] = shortTime(w.createdAt).split(' · ')
+                const t = isThemeKey(w.theme) ? THEMES[w.theme] : null
+                return (
+                  <li
+                    key={w.id}
+                    id={`gw-${w.id}`}
+                    className={`tk gv-wish${active === w.id ? ' is-active' : ''}`}
+                    style={{ '--tk-c': t?.color } as React.CSSProperties}
+                  >
+                    <div className="tk-stub">
+                      <span className="tk-date">
+                        {day}
+                        <br />
+                        {time}
+                      </span>
+                    </div>
+                    <div className="tk-body">
+                      <p className="tk-text">{w.text}</p>
+                      <div className="tk-meta">
+                        <span className="gv-author">
+                          <Avatar name={w.author} photo={w.photo} size={22} />
+                          {w.author}
+                        </span>
+                        {t && <span className="tk-theme">{t.label}</span>}
+                      </div>
+                      <div className="gv-wish-act">
+                        <WishActions w={w} owner={grove.role === 'owner'} busy={busy} onHeart={heart} onRemove={remove} />
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </section>
+      )}
 
       <form
         className="gv-compose"
@@ -287,55 +444,43 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
         </button>
       )}
 
-      {grove.wishes.length > 0 && (
-        <ol className="wl gv-wishes">
-          {grove.wishes.map((w) => {
-            const [fullDay, time] = splitWishTime(w.createdAt)
-            // năm nay thì bỏ năm cho cuống vé gọn (06/12 thay vì 06/12/2026)
-            const day = fullDay.endsWith(`/${new Date().getFullYear()}`) ? fullDay.slice(0, -5) : fullDay
-            const t = isThemeKey(w.theme) ? THEMES[w.theme] : null
-            return (
-              <li
-                key={w.id}
-                id={`gw-${w.id}`}
-                className={`tk gv-wish${active === w.id ? ' is-active' : ''}`}
-                style={{ '--tk-c': t?.color } as React.CSSProperties}
-              >
-                <div className="tk-stub">
-                  <span className="tk-date">
-                    {day}
-                    <br />
-                    {time}
-                  </span>
-                </div>
-                <div className="tk-body">
-                  <p className="tk-text">{w.text}</p>
-                  <div className="tk-meta">
-                    <span className="gv-author">
-                      <Avatar name={w.author} photo={w.photo} size={22} />
-                      {w.author}
-                    </span>
-                    {t && <span className="tk-theme">{t.label}</span>}
-                  </div>
-                  <div className="gv-wish-act">
-                    <button className={`gv-heart${w.hearted ? ' on' : ''}`} aria-pressed={w.hearted} onClick={() => heart(w)}>
-                      <ReactionIcon kind="heart" size={17} />
-                      {w.hearts > 0 ? w.hearts : 'Thương'}
-                    </button>
-                    {(w.mine || grove.role === 'owner') && (
-                      <button className="pg-act" onClick={() => remove(w)} disabled={busy === w.id}>
-                        <Icon name="x" size={15} />
-                        Gỡ
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      )}
     </>
+  )
+}
+
+/** "06/12 · 20:00" (bỏ năm nếu là năm nay) */
+function shortTime(ms: number) {
+  const [day, time] = splitWishTime(ms)
+  const d = day.endsWith(`/${new Date().getFullYear()}`) ? day.slice(0, -5) : day
+  return `${d} · ${time}`
+}
+
+function WishActions({
+  w,
+  owner,
+  busy,
+  onHeart,
+  onRemove,
+}: {
+  w: GroveWish
+  owner: boolean
+  busy: string | null
+  onHeart: (w: GroveWish) => void
+  onRemove: (w: GroveWish) => void
+}) {
+  return (
+    <span className="gv-acts">
+      <button className={`gv-heart${w.hearted ? ' on' : ''}`} aria-pressed={w.hearted} onClick={() => onHeart(w)}>
+        <ReactionIcon kind="heart" size={17} />
+        {w.hearts > 0 ? w.hearts : 'Thương'}
+      </button>
+      {(w.mine || owner) && (
+        <button className="pg-act" onClick={() => onRemove(w)} disabled={busy === w.id} aria-label="Gỡ điều ước này">
+          <Icon name="x" size={15} />
+          Gỡ
+        </button>
+      )}
+    </span>
   )
 }
 
