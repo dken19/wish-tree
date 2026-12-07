@@ -9,6 +9,8 @@ import { paperGeometry, paperTexture, swingAttribute, withPaperSwing } from '@/l
 import { useIsMobile } from './useIsMobile'
 
 const STRING_LEN = 0.14
+/** màu tờ ước ĐÃ THÀNH (Bảng Ước Thành) */
+const GOLD = '#e8b53a'
 const PW = 0.2
 const PH = 0.28
 
@@ -18,6 +20,8 @@ const PH = 0.28
 // Lắc theo gió chạy trong vertex shader (lib/paperMaterial; đồng hồ chung cập nhật ở DecorPapers).
 export default function WishPapers() {
   const approved = useScene((s) => s.stats?.approved ?? 0)
+  // số ước đã thành (Hành trình) -> tô VÀNG ngần ấy tờ, rải đều khắp cây (tất định theo thứ tự tờ)
+  const achieved = useScene((s) => s.stats?.achieved ?? 0)
   const mobile = useIsMobile()
   const count = Math.min(approved, mobile ? MAX_RENDER_MOBILE : MAX_RENDER_DESKTOP)
 
@@ -92,8 +96,11 @@ export default function WishPapers() {
     const m = new THREE.Object3D()
     const down = new THREE.Vector3(0, -1, 0)
     const dir = new THREE.Vector3()
+    const gold = Math.min(achieved, count)
     data.forEach((d, i) => {
-      paper.setColorAt(i, col.set(d.color))
+      // tờ i vàng khi floor(i*gold/count) nhảy bậc ở i -> đúng `gold` tờ, cách đều nhau
+      const isGold = gold > 0 && Math.floor(((i + 1) * gold) / count) !== Math.floor((i * gold) / count)
+      paper.setColorAt(i, col.set(isGold ? GOLD : d.color))
       // tờ giấy + dây ngắn: ma trận TĨNH (lắc ở shader)
       m.position.copy(d.anchor)
       m.quaternion.identity()
@@ -119,7 +126,7 @@ export default function WishPapers() {
     if (paper.boundingSphere) paper.boundingSphere.radius += 0.5
     string.boundingSphere = paper.boundingSphere
     link.computeBoundingSphere()
-  }, [data, count])
+  }, [data, count, achieved])
 
   if (count === 0) return null
 

@@ -76,6 +76,8 @@ export async function GET(req: Request) {
       text: w.text,
       image: w.image ?? null,
       frame: w.frame ?? null,
+      steps: w.steps ?? [],
+      followCount: w.followCount ?? 0,
       theme: w.theme,
       author: w.author ?? null,
       createdAt: w.createdAt,

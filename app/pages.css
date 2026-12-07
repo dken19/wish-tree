@@ -1632,6 +1632,7 @@ a.tk-text.tk-open:hover {
   position: absolute;
   right: 18px;
   bottom: -16px;
+  z-index: 4; /* trên pháo giấy (.wd-confetti z 3) — dấu mộc không bị che */
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1823,6 +1824,338 @@ a.tk-text.tk-open:hover {
 .wd-row .acc-progress {
   justify-self: start;
   margin-top: 0;
+}
+
+/* ---------- HÀNH TRÌNH ĐIỀU ƯỚC (components/ui/WishJourney) — sợi chỉ đỏ nối các nút thắt ---------- */
+.wj {
+  /* .wd-scroll là flex dọc: margin auto làm khối co theo nội dung -> ép rộng đủ như .wd-panel */
+  width: 100%;
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 22px auto 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.5);
+  --wj-c: var(--wd-accent, #c8102e);
+}
+.wj-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.wj-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.wj-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wj-edit {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pg-act);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wj-edit:hover {
+  background: var(--pg-paper-2);
+}
+.wj-bar {
+  height: 4px;
+  margin: 12px 0 4px;
+  border-radius: 4px;
+  background: var(--pg-line);
+  overflow: hidden;
+}
+.wj-bar i {
+  display: block;
+  height: 100%;
+  background: var(--wj-c);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+.wj-steps,
+.wj-inputs {
+  position: relative;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+/* sợi chỉ chạy dọc qua tâm các nút thắt */
+.wj-steps::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--wj-c) 0 6px, transparent 6px 9px);
+  opacity: 0.45;
+}
+.wj-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.wj-step {
+  cursor: pointer;
+  border-radius: 8px;
+}
+button.wj-step:hover .wj-knot {
+  border-color: var(--wj-c);
+}
+button.wj-step:disabled {
+  cursor: progress;
+}
+.wj-knot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--pg-line);
+  background: var(--pg-bg);
+  color: var(--pg-ink2);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+.wj-steps li.done .wj-knot {
+  background: var(--wj-c);
+  border-color: var(--wj-c);
+  color: #fff;
+}
+.wj-steps li.done .wj-knot .pg-ic {
+  animation: wj-pop 0.35s ease-out;
+}
+@keyframes wj-pop {
+  from {
+    transform: scale(0.3);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.wj-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.wj-steps li.done .wj-text {
+  color: var(--pg-ink2);
+}
+.wj-text time {
+  font-size: 12px;
+  color: var(--pg-muted);
+}
+.wj-empty,
+.wj-tip {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--pg-muted);
+}
+.wj-inputs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.wj-inputs input {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--pg-line);
+  border-radius: 10px;
+  background: var(--pg-paper, transparent);
+  color: var(--pg-ink);
+  font: inherit;
+  font-size: 15px;
+}
+.wj-inputs input:focus {
+  outline: none;
+  border-color: var(--wj-c);
+}
+.wj-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pg-muted);
+  cursor: pointer;
+}
+.wj-x:hover {
+  background: var(--pg-paper-2);
+  color: var(--pg-ink);
+}
+.wj-add {
+  margin-left: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px dashed var(--pg-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pg-ink2);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wj-add:hover {
+  border-color: var(--wj-c);
+  color: var(--pg-ink);
+}
+.wj-err {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: #b3261e;
+}
+.wj-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.wj-finish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, #2f7d55 12%, transparent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.wj-finish .pg-btn.primary {
+  background: #2f7d55;
+  border-color: #2f7d55;
+  color: #fff;
+}
+.wj-follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pg-line);
+}
+.wj-follow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--wj-c);
+  background: var(--wj-c);
+  color: #fff;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, transform 0.15s;
+}
+.wj-follow-btn:active {
+  transform: scale(0.97);
+}
+.wj-follow-btn.on {
+  background: transparent;
+  color: var(--wj-c);
+}
+.wj-follow-btn:disabled {
+  cursor: progress;
+}
+.wj-follow-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--pg-ink2);
+}
+
+/* pháo giấy khi điều ước Đã đạt được (WishDetail <Confetti>) */
+.wd-confetti {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.wd-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 13px;
+  margin: -6px 0 0 -4px;
+  border-radius: 2px;
+  background: #d0233a;
+  opacity: 0;
+  animation: wd-burst 1.5s cubic-bezier(0.15, 0.7, 0.3, 1) forwards;
+}
+.wd-confetti i.gold {
+  background: #e3b341;
+}
+@keyframes wd-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0) scale(0.4);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--cx), calc(var(--cy) + 70px)) rotate(var(--cr)) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-confetti {
+    display: none;
+  }
+  .wj-bar i,
+  .wj-knot {
+    transition: none;
+  }
+  .wj-steps li.done .wj-knot .pg-ic {
+    animation: none;
+  }
 }
 
 /* ---------- Cảm xúc (tim / cỏ bốn lá / sao) — components/ui/Reactions, dùng cả trang chủ + trang nội dung ---------- */
@@ -4009,4 +4342,91 @@ a.tk-text.tk-open:hover {
   margin: 0 0 12px;
   font-size: 17px;
   color: var(--pg-hero-ink, var(--pg-ink));
+}
+
+/* ---------- BẢNG ƯỚC THÀNH (/uoc-thanh) — vé ước đã thành, dấu mộc xanh "Đã thành" ---------- */
+.ut-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  background: #2f7d55;
+}
+.ut-list {
+  margin-top: 6px;
+}
+.tk.ut .tk-body {
+  position: relative;
+  padding-right: 92px;
+}
+.tk.ut .tk-text a {
+  color: inherit;
+  text-decoration: none;
+}
+.tk.ut .tk-text a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ut-stamp {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  padding: 3px 9px;
+  border: 2px solid #2f7d55;
+  border-radius: 6px;
+  color: #2f7d55;
+  font-size: 12.5px;
+  font-weight: 800;
+  transform: rotate(-7deg);
+  opacity: 0.9;
+}
+.ut-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ut-empty,
+.ut-foot {
+  max-width: 560px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--pg-ink2);
+}
+.ut-empty {
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--pg-bg);
+}
+.ut-empty p {
+  margin: 0 0 10px;
+}
+.ut-foot {
+  margin: 22px 0 8px;
+  color: var(--pg-hero-ink, var(--pg-ink2));
+}
+.ut-foot a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .tk.ut .tk-body {
+    padding-right: 16px;
+    padding-top: 40px;
+  }
+  .ut-stamp {
+    top: 10px;
+    right: auto;
+    left: 14px;
+  }
+}
+.acc-follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }

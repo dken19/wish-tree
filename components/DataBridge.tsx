@@ -21,7 +21,7 @@ export default function DataBridge() {
         if (!r.ok) return
         const j = await r.json()
         if (alive && typeof j.approved === 'number' && typeof j.pending === 'number')
-          setStats({ approved: j.approved, pending: j.pending })
+          setStats({ approved: j.approved, pending: j.pending, achieved: typeof j.achieved === 'number' ? j.achieved : 0 })
       } catch {
         /* giữ số cũ */
       }

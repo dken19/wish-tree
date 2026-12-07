@@ -24,6 +24,9 @@ const VERB: Record<string, string> = {
   'post-hug': 'đã gửi bạn một cái ôm',
   'wish-comment': 'đã bình luận điều ước của bạn',
   'wish-reaction': 'đã thả cảm xúc cho điều ước của bạn',
+  'wish-follow': 'đã đồng hành cùng điều ước của bạn',
+  'wish-step': 'vừa qua một chặng của điều ước bạn đồng hành',
+  'wish-achieved': 'đã đạt được điều ước bạn đồng hành',
 }
 
 async function call(init?: RequestInit) {

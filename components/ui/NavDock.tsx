@@ -52,6 +52,15 @@ const ITEMS: Item[] = [
     },
   },
   {
+    key: 'done',
+    icon: 'check',
+    label: 'Bảng Ước Thành',
+    hint: 'Những điều ước đã thành sự thật',
+    run: (router) => {
+      router.push('/uoc-thanh')
+    },
+  },
+  {
     key: 'me',
     icon: 'user',
     label: 'Điều ước của tôi',

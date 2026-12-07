@@ -8,6 +8,7 @@ import Icon from '@/components/ui/Icon'
 import Sparkles from '@/components/ui/Sparkles'
 import WishPhoto from '@/components/ui/WishPhoto'
 import WishFrame from '@/components/ui/WishFrame'
+import WishJourney from '@/components/ui/WishJourney'
 import { DEFAULT_FRAME, WISH_FRAMES, WISH_FRAME_KEYS, isWishFrame, type WishFrameKey } from '@/lib/wishFrames'
 import WishThread, { ReportButton } from '@/components/ui/WishThread'
 import Reactions, { useMyReactions } from '@/components/ui/Reactions'
@@ -47,6 +48,8 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
   const [skin, setSkin] = useState<WishSkinKey>(isWishSkin(wish.skin) ? wish.skin : DEFAULT_SKIN)
   const [frame, setFrame] = useState<WishFrameKey>(isWishFrame(wish.frame) ? wish.frame : DEFAULT_FRAME)
   const [achieved, setAchieved] = useState(wish.achieved)
+  // pháo giấy: nổ 1 lần khi mở trang ước đã thành, nổ lại khi chủ vừa đánh dấu "Đã đạt được"
+  const [burst, setBurst] = useState(wish.achieved ? 1 : 0)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
   const [canShare, setCanShare] = useState(false)
@@ -129,6 +132,7 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
     const prev = achieved
     setAchieved(p === 'achieved')
     if (!(await save({ progress: p }))) setAchieved(prev)
+    else if (p === 'achieved') setBurst((b) => b + 1)
   }
 
   // Đổi công khai <-> riêng tư: chuyển sang đúng địa chỉ mới (link #số không mở được ước riêng tư và ngược lại)
@@ -228,6 +232,7 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
               <time dateTime={new Date(wish.createdAt).toISOString()}>{formatWishTime(wish.createdAt)}</time>
             )}
           </footer>
+          {burst > 0 && achieved && <Confetti key={burst} />}
           {achieved && (
             <span className="wd-done">
               <Icon name="check" size={16} />
@@ -261,6 +266,18 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
             Facebook
           </a>
         </div>
+
+        {verified && (
+          <WishJourney
+            wishId={wish.id}
+            steps={wish.steps ?? []}
+            followCount={wish.followCount ?? 0}
+            isOwner={isOwner}
+            achieved={achieved}
+            disabled={isSeed && !DEMO}
+            onAchieve={() => pickProgress('achieved')}
+          />
+        )}
 
         {isOwner && (
           <section className="wd-panel" aria-label="Chỉnh trang điều ước của bạn">
@@ -373,6 +390,26 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
         {more && <ReadMore more={more} />}
       </div>
     </div>
+  )
+}
+
+// Pháo giấy đỏ/vàng bắn ra từ tờ ước (CSS thuần, chỉ transform/opacity; tắt khi giảm chuyển động).
+const CONFETTI = Array.from({ length: 18 }, (_, i) => {
+  const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.21
+  const r = 120 + ((i * 37) % 90)
+  return { x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r * 0.8 - 40), rot: (i * 67) % 360, d: (i % 4) * 0.04, gold: i % 3 === 0 }
+})
+function Confetti() {
+  return (
+    <span className="wd-confetti" aria-hidden>
+      {CONFETTI.map((c, i) => (
+        <i
+          key={i}
+          className={c.gold ? 'gold' : undefined}
+          style={{ '--cx': `${c.x}px`, '--cy': `${c.y}px`, '--cr': `${c.rot}deg`, animationDelay: `${c.d}s` } as React.CSSProperties}
+        />
+      ))}
+    </span>
   )
 }
 

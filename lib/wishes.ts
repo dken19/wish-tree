@@ -4,6 +4,7 @@ import type { ReactionCounts } from './reactions'
 import type { WishImage } from './wishMeta'
 import type { WishFrameKey } from './wishFrames'
 import type { WishSkinKey } from './wishSkins'
+import type { JourneyStep } from './journey'
 
 export type WishStatus = 'pending' | 'approved' | 'rejected' | 'funny' | 'private'
 
@@ -21,6 +22,8 @@ export type Wish = {
   image?: WishImage | null // ảnh đính kèm (chỉ người đăng nhập)
   frame?: WishFrameKey | null // khung trang trí do chủ nhân chọn (chỉ người đăng nhập)
   skin?: WishSkinKey | null // giao diện do chủ nhân chọn (chỉ người đăng nhập) -> thẻ đọc + vé danh sách + trang chi tiết
+  steps?: JourneyStep[] // hành trình (lib/journey) — chỉ người đăng nhập
+  followCount?: number // số người đồng hành
 }
 
 // Số tờ tối đa treo trên cây cùng lúc (nhẹ cho mobile) — WishPapers
@@ -59,4 +62,26 @@ export const SEED_WISHES: Wish[] = ([
     : {}),
   // ...và 1 tờ "Đã đạt được" để xem dấu mộc
   ...(process.env.NODE_ENV !== 'production' && i === 3 ? { achieved: true } : {}),
+  // ...và HÀNH TRÌNH mẫu (lib/journey): #4 đã đi hết chặng, #9 đang đi giữa chừng
+  ...(process.env.NODE_ENV !== 'production' && i === 3
+    ? {
+        followCount: 3,
+        steps: [
+          { t: 'Nói chuyện thật lòng với bố mẹ', done: true, at: 1 },
+          { t: 'Cả nhà thống nhất giờ ăn tối', done: true, at: 1 },
+          { t: 'Một tuần ăn cơm đủ mặt', done: true, at: 1 },
+        ],
+      }
+    : {}),
+  ...(process.env.NODE_ENV !== 'production' && i === 8
+    ? {
+        followCount: 12,
+        steps: [
+          { t: 'Ngủ trước 12 giờ đêm', done: true, at: 1 },
+          { t: 'Đi bộ 20 phút sau giờ làm', done: true, at: 1 },
+          { t: 'Xin nghỉ một ngày đi biển', done: false, at: 0 },
+          { t: 'Đổi sang việc ít tăng ca hơn', done: false, at: 0 },
+        ],
+      }
+    : {}),
 }))

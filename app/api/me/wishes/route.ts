@@ -8,6 +8,9 @@ import { isWishSkin } from '@/lib/wishSkins'
 import { isWishFrame } from '@/lib/wishFrames'
 import { readCounts } from '@/lib/reactions'
 import { revalidateWishPage } from '@/lib/wishDetail'
+import { revalidatePath } from 'next/cache'
+import { notifyFollowers } from '@/lib/journeyServer'
+import { readSteps } from '@/lib/journey'
 import type { DocumentSnapshot } from 'firebase-admin/firestore'
 
 export const runtime = 'nodejs'
@@ -38,6 +41,8 @@ function ownItem(d: DocumentSnapshot) {
     skin: isWishSkin(x.skin) ? x.skin : null,
     frame: isWishFrame(x.frame) ? x.frame : null,
     reactions: readCounts(x.reactions),
+    steps: readSteps(x.steps),
+    followCount: typeof x.followCount === 'number' && x.followCount > 0 ? x.followCount : 0,
     commentCount: typeof x.commentCount === 'number' ? x.commentCount : 0,
     createdAt: millis(x.createdAt),
   }
@@ -113,6 +118,14 @@ export async function PATCH(req: Request) {
   }
   await ref.update(patch)
   revalidateWishPage(doc.get('no'), shareKey)
+  if (hasProgress || hasVis) {
+    try {
+      revalidatePath('/uoc-thanh') // Bảng Ước Thành
+    } catch {}
+  }
+  // vừa chuyển sang "Đã đạt được" -> báo những người đồng hành (id cố định: bấm qua lại không spam)
+  if (achieved && doc.get('progress') !== 'achieved')
+    await notifyFollowers(getAdminDb()!, doc, 'wish-achieved', 'Điều ước đã thành sự thật', `achieved__${id}`)
   return NextResponse.json({
     ok: true,
     ...(hasVis

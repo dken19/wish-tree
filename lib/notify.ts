@@ -7,7 +7,16 @@
 import 'server-only'
 import { FieldValue, type Firestore } from 'firebase-admin/firestore'
 
-export type NotifType = 'post-reply' | 'thread-reply' | 'post-hug' | 'wish-comment' | 'wish-reaction'
+export type NotifType =
+  | 'post-reply'
+  | 'thread-reply'
+  | 'post-hug'
+  | 'wish-comment'
+  | 'wish-reaction'
+  // Hành trình điều ước (lib/journey): có người đồng hành / ước mình đồng hành qua chặng / đã đạt
+  | 'wish-follow'
+  | 'wish-step'
+  | 'wish-achieved'
 
 export type Notif = {
   uid: string

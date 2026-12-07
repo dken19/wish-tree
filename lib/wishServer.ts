@@ -8,6 +8,7 @@ import { isAdminEmail } from './adminAuth'
 import { isWishSkin } from './wishSkins'
 import { isWishFrame } from './wishFrames'
 import { readCounts } from './reactions'
+import { readSteps } from './journey'
 
 /** Doc đếm: { wishNo: số điều ước lớn nhất đã cấp }. */
 export const counterRef = (db: Firestore) => db.doc('meta/counters')
@@ -102,6 +103,9 @@ export function publicWish(d: DocumentSnapshot) {
     skin: typeof data.uid === 'string' && data.uid && isWishSkin(data.skin) ? data.skin : null,
     // khung trang trí do chủ nhân chọn (lib/wishFrames) — như skin, chỉ ước của người đăng nhập
     frame: typeof data.uid === 'string' && data.uid && isWishFrame(data.frame) ? data.frame : null,
+    // HÀNH TRÌNH (lib/journey): các chặng chủ ước tự chia + số người đồng hành
+    steps: typeof data.uid === 'string' && data.uid ? readSteps(data.steps) : [],
+    followCount: typeof data.followCount === 'number' && data.followCount > 0 ? data.followCount : 0,
   }
 }
 export type PublicWish = ReturnType<typeof publicWish>

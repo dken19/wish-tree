@@ -3,7 +3,8 @@ import { create } from 'zustand'
 import type { Condition } from '@/lib/weather'
 import type { AuthUser } from '@/lib/auth'
 
-export type WishStats = { approved: number; pending: number }
+/** achieved = số ước công khai đã thành (Hành trình) -> cây tô vàng ngần ấy tờ. */
+export type WishStats = { approved: number; pending: number; achieved?: number }
 
 type SceneState = {
   // Thời tiết: ngày/đêm theo giờ Việt Nam, nắng/mây/mưa random (DataBridge đặt)

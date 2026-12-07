@@ -13,6 +13,7 @@ import { PROGRESS_LABEL, formatNo, splitWishTime, type WishImage, type WishProgr
 import ProfileCard from './ProfileCard'
 import BadgeQuests from './BadgeQuests'
 import WishPhoto from '@/components/ui/WishPhoto'
+import { stepsDone, type JourneyStep } from '@/lib/journey'
 
 type Item = {
   id: string
@@ -29,6 +30,8 @@ type Item = {
   commentCount: number
   createdAt: number
   reactions?: ReactionCounts
+  steps?: JourneyStep[]
+  followCount?: number
 }
 
 type Filter = 'all' | WishProgress
@@ -73,6 +76,8 @@ const demoItems = (): Item[] =>
     achievedAt: w.achieved ? DEMO_T0 - 86400_000 : 0,
     commentCount: i === 0 ? 2 : 0,
     reactions: i === 0 ? { heart: 5, clover: 2 } : i === 3 ? { star: 3 } : {},
+    steps: w.steps,
+    followCount: w.followCount,
     createdAt: DEMO_T0 - i * 26 * 3600_000,
   }))
 const DEMO_USER: AuthUser = { uid: 'demo', name: 'Người thử nghiệm', photo: null }
@@ -334,6 +339,17 @@ export default function AccountView() {
                           ))}
                         </span>
                       )}
+                      {(w.steps?.length ?? 0) > 0 && (
+                        <span>
+                          Hành trình {stepsDone(w.steps!)}/{w.steps!.length} chặng
+                        </span>
+                      )}
+                      {(w.followCount ?? 0) > 0 && (
+                        <span className="acc-follow">
+                          <Icon name="users" size={14} />
+                          {w.followCount} người đồng hành
+                        </span>
+                      )}
                       {done && w.achievedAt > 0 && (
                         <span>Đạt được ngày {splitWishTime(w.achievedAt)[0]}</span>
                       )}
@@ -372,7 +388,7 @@ export default function AccountView() {
                       <div className="tk-actions">
                         <Link className="pg-act" href={detailHref}>
                           <Icon name="ext" size={16} />
-                          Trang điều ước · chọn giao diện
+                          {(w.steps?.length ?? 0) > 0 ? 'Trang điều ước' : 'Chia chặng · chọn giao diện'}
                         </Link>
                         {priv && (
                           <button className="pg-act" onClick={() => copyLink(w)} aria-live="polite">
