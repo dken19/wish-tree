@@ -25,6 +25,8 @@ type Item = {
   author: string | null
   status: string
   loggedIn: boolean
+  held?: boolean
+  heldWord?: string | null
   flagged: boolean
   reportCount: number
   commentCount: number
@@ -315,7 +317,12 @@ export default function AdminPage() {
                       {tk ? THEMES[tk].label : it.theme}
                     </span>
                     <span>{it.author ?? 'Ẩn danh'}</span>
-                    {it.loggedIn && <span>Đăng nhập, tự duyệt</span>}
+                    {it.loggedIn && !it.held && <span>Đăng nhập, tự duyệt</span>}
+                    {it.held && (
+                      <span className="adm-warn">
+                        Đăng nhập, bị giữ lại vì chữ “{it.heldWord ?? '…'}”
+                      </span>
+                    )}
                     {it.flagged && <span className="adm-warn">Tự ẩn do bị báo cáo</span>}
                     {it.reportCount > 0 && !it.flagged && (
                       <span className="adm-warn">{it.reportCount} báo cáo</span>

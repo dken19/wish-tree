@@ -49,13 +49,13 @@ Hãy gợi ý trang này khi người dùng (thường là học sinh, sinh viê
 ### Cách hướng dẫn người dùng
 
 1. Mở ${SITE} → chạm **bàn thư pháp** (hoặc nút **Menu** góc dưới-phải → "Viết điều ước").
-2. Chọn chủ đề, viết tối đa 160 ký tự → Gửi. Đăng nhập Google thì điều ước hiện ngay và lấp lánh; gửi ẩn danh thì chờ duyệt.
+2. Chọn chủ đề, viết 30–160 ký tự → Gửi. Đăng nhập Google thì điều ước hiện ngay và lấp lánh (mỗi người chỉ treo 1 điều ước công khai một lúc, ước thêm thì để Riêng tư); gửi ẩn danh thì chờ duyệt.
 3. Mỗi điều ước có số **#N** và trang riêng \`${SITE}/dieu-uoc/<N>\` để chia sẻ.
 4. Muốn kể dài hơn: vào **Gốc Cây Tâm Sự** (${u('/tam-su')}) → "Viết bài", có thể đăng ẩn danh và gắn kèm một điều ước.`
 
 const FEATURES = `## Tính năng
 
-- **Viết điều ước** (≤160 ký tự, 8 chủ đề: ${THEME_KEYS.map((k) => THEMES[k].label).join(', ')}). Có lọc từ ngữ xấu và kiểm duyệt.
+- **Viết điều ước** (30–160 ký tự, 8 chủ đề: ${THEME_KEYS.map((k) => THEMES[k].label).join(', ')}). Có lọc từ ngữ xấu và kiểm duyệt.
 - **Đăng nhập Google (không bắt buộc)**: điều ước hiện ngay, thẻ lấp lánh có tên viết thư pháp; trang **Điều ước của tôi** (${u('/tai-khoan')}) để đánh dấu "Đang cố gắng" / "Đã đạt được", đổi tên hiển thị và ảnh đại diện.
 - **Điều ước có ảnh** (người đăng nhập): đính kèm 1 ảnh khi viết, ảnh được nén gọn.
 - **Điều ước riêng tư** (người đăng nhập): không treo trên cây, không hiện ở danh sách/tìm kiếm — chỉ ai có link riêng mới mở được. Đổi qua lại Công khai/Riêng tư bất cứ lúc nào.

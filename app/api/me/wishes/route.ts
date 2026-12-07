@@ -4,7 +4,7 @@ import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
 import { readWishImage, isProgress, isShareKey, isVisibility, privateWishPath } from '@/lib/wishMeta'
-import { millis, newShareKey, viewerFromRequest } from '@/lib/wishServer'
+import { findPublicWish, millis, newShareKey, onePublicMessage, viewerFromRequest } from '@/lib/wishServer'
 import { isWishSkin } from '@/lib/wishSkins'
 import { isWishFrame } from '@/lib/wishFrames'
 import { readCounts } from '@/lib/reactions'
@@ -34,6 +34,7 @@ function ownItem(d: DocumentSnapshot) {
     // trạng thái duyệt (bị báo cáo tự ẩn -> 'pending' + flagged)
     status: String(x.status ?? 'pending'),
     flagged: Boolean(x.flagged),
+    held: Boolean(x.held),
     visibility: x.status === 'private' ? 'private' : 'public',
     // link bí mật CHỈ trả cho chủ (route này luôn lọc theo uid)
     privateUrl: x.status === 'private' && isShareKey(x.shareKey) ? privateWishPath(x.shareKey) : null,
@@ -113,6 +114,11 @@ export async function PATCH(req: Request) {
     const st = doc.get('status')
     if ((st !== 'approved' && st !== 'private') || doc.get('flagged'))
       return deny(409, 'Điều ước đang chờ duyệt hoặc tạm ẩn nên chưa đổi chế độ được')
+    if (body.visibility === 'public' && st !== 'approved') {
+      // luật 1 ước công khai / người: đang treo ước khác thì không công khai thêm được
+      const cur = await findPublicWish(getAdminDb()!, viewer.uid, id)
+      if (cur) return deny(409, onePublicMessage(cur.no, false))
+    }
     patch.status = body.visibility === 'private' ? 'private' : 'approved'
     // giữ shareKey cũ khi quay lại riêng tư -> link đã gửi bạn bè vẫn mở được
     if (body.visibility === 'private' && !shareKey) patch.shareKey = shareKey = newShareKey()

@@ -2302,6 +2302,13 @@ canvas {
   }
 }
 
+/* Composer: nhắc độ dài tối thiểu của điều ước */
+.cmp-min {
+  margin: 4px 2px 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
 /* Composer: lối sang Trải lòng "Kể câu chuyện trước rồi hãy ước" */
 .cmp-story {
   display: flex;

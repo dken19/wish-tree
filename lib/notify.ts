@@ -17,6 +17,9 @@ export type NotifType =
   | 'wish-follow'
   | 'wish-step'
   | 'wish-achieved'
+  // Ước của người đăng nhập bị GIỮ LẠI (chữ nhạy cảm) -> admin đã duyệt / không treo
+  | 'wish-approved'
+  | 'wish-declined'
   // Cây của tôi (lib/grove): được mời vào cây / có người vào cây mình / ước mới trong cây
   | 'grove-invite'
   | 'grove-join'

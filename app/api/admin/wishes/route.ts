@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server'
 import { wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
-import { checkAdmin } from '@/lib/adminAuth'
-import { ensureNumbering } from '@/lib/wishServer'
+import { adminDisplayName, checkAdmin } from '@/lib/adminAuth'
+import { ensureNumbering, findPublicWish } from '@/lib/wishServer'
+import { notify } from '@/lib/notify'
 
 import { revalidateWishPage } from '@/lib/wishDetail'
 import { readWishImage } from '@/lib/wishMeta'
@@ -69,6 +70,9 @@ export async function GET(req: Request) {
         status: String(data.status ?? ''),
         // Có uid = người đăng nhập Google/Facebook -> được tự duyệt lúc gửi.
         loggedIn: Boolean(data.uid),
+        // người đăng nhập nhưng bị giữ lại vì chữ nhạy cảm (heldWord = chữ khớp)
+        held: Boolean(data.held),
+        heldWord: data.heldWord ? String(data.heldWord) : null,
         flagged: Boolean(data.flagged),
         reportCount: typeof data.reportCount === 'number' ? data.reportCount : 0,
         commentCount: typeof data.commentCount === 'number' ? data.commentCount : 0,
@@ -127,7 +131,18 @@ export async function PATCH(req: Request) {
 
   const db = getAdminDb()!
   const ref = db.collection('wishes').doc(id)
+  // luật 1 ước công khai / người: duyệt ước của người đang treo ước khác -> báo admin, không tự đổi
+  if (action === 'approve') {
+    const pre = await ref.get()
+    const owner = pre.get('uid') as string | undefined
+    const toPublic = pre.get('status') !== 'private' && pre.get('flaggedFrom') !== 'private'
+    if (owner && toPublic) {
+      const cur = await findPublicWish(db, owner, id)
+      if (cur) return deny(409, `Người viết đang treo điều ước${cur.no ? ` #${cur.no}` : ''} trên cây (mỗi người 1 ước công khai). Bỏ hoặc chuyển ước kia trước.`)
+    }
+  }
   let status = ''
+  let wasHeld = false
   try {
     // transaction: đọc trạng thái cũ + đổi + cộng/trừ số đếm toàn trang cùng lúc (không lệch khi 2 admin bấm)
     const found = await db.runTransaction(async (t) => {
@@ -135,6 +150,7 @@ export async function PATCH(req: Request) {
       if (!cur.exists) return false
       // "Duyệt" ước mà CHỦ đã chọn riêng tư -> giữ riêng tư (admin không tự công khai hộ người viết)
       const wasPrivate = cur.get('status') === 'private' || cur.get('flaggedFrom') === 'private'
+      wasHeld = cur.get('held') === true && action !== 'pending'
       status = action === 'approve' && wasPrivate ? 'private' : next[action]
       writeStats(t, db, wishDelta(cur.data(), { ...cur.data(), status }))
       t.update(ref, {
@@ -144,6 +160,8 @@ export async function PATCH(req: Request) {
         reviewedAt: FieldValue.serverTimestamp(),
         reviewedBy: auth.email ?? 'secret',
         funnyNote: action === 'funny' ? funnyNote : FieldValue.delete(),
+        // đã xử lý xong ước bị giữ lại -> bỏ cờ (về 'pending' thì vẫn giữ)
+        ...(action === 'pending' ? {} : { held: FieldValue.delete(), heldWord: FieldValue.delete() }),
         // rời trạng thái xàm xí -> rời bộ luôn (đánh dấu lại 'funny' thì giữ bộ)
         ...(action === 'funny' ? {} : { funnyGroup: FieldValue.delete() }),
       })
@@ -156,5 +174,17 @@ export async function PATCH(req: Request) {
   // trang chi tiết /dieu-uoc/[no] là ISR -> làm mới ngay (bị gỡ thì thành 404)
   const after = await ref.get()
   revalidateWishPage(after.get('no'), after.get('shareKey'))
+  // báo chủ ước bị giữ lại: đã treo / chưa treo (chuông trong web)
+  const owner = after.get('uid') as string | undefined
+  if (wasHeld && owner) {
+    const ok = status === 'approved' || status === 'private'
+    await notify(db, [{
+      uid: owner,
+      type: ok ? 'wish-approved' : 'wish-declined',
+      actor: adminDisplayName(),
+      href: ok && status === 'approved' && after.get('no') ? `/dieu-uoc/${after.get('no')}` : '/tai-khoan',
+      title: String(after.get('text') ?? ''),
+    }])
+  }
   return NextResponse.json({ ok: true, status })
 }

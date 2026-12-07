@@ -24,6 +24,8 @@ type Item = {
   theme: string
   status: string
   flagged: boolean
+  /** bị giữ lại chờ duyệt vì có chữ nhạy cảm */
+  held?: boolean
   image?: WishImage | null
   visibility?: WishVisibility
   privateUrl?: string | null
@@ -47,7 +49,7 @@ function reviewLabel(it: Item): string {
     case 'private':
       return 'Riêng tư · chỉ ai có link'
     case 'pending':
-      return 'Chờ duyệt'
+      return it.held ? 'Chờ người giữ cây đọc qua' : 'Chờ duyệt'
     case 'funny':
       return 'Ở Góc xàm xí'
     case 'rejected':
@@ -326,6 +328,12 @@ export default function AccountView() {
                   <div className="tk-body">
                     {w.image && <WishPhoto image={w.image} variant="thumb" />}
                     <p className="tk-text">{w.text}</p>
+                    {w.held && w.status === 'pending' && !w.flagged && (
+                      <p className="acc-held">
+                        Điều ước có vài chữ nhạy cảm nên cây giữ lại cho người giữ cây đọc trước. Xong sẽ có thông báo ở
+                        chuông nhé.
+                      </p>
+                    )}
                     <div className="tk-meta">
                       <span className="tk-theme">
                         <i className="pg-dot" style={{ background: tk ? THEMES[tk].color : undefined }} />

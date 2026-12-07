@@ -82,7 +82,7 @@ app/
   xam-xi/
     page.tsx, FunnyView.tsx # "Góc xàm xí": tab Từng tờ (status 'funny' + lời phê, ?page=) / Bộ sưu tập (?view=bo); KHÔNG hiện tên người viết
   api/
-    wishes/route.ts    # POST (JSON, hoặc multipart khi có ẢNH — chỉ người đăng nhập, 1 ảnh: lib/imageServer nén WebP ≤1280px q72 -> Storage wishes/{id}.webp, lưu `image{url,w,h,path}`; ghi doc hỏng thì xoá ảnh): validate+lọc từ+rate-limit -> nếu có Bearer ID token hợp lệ thì approved (đăng ngay), không thì pending; cấp số #N (transaction meta/counters) + keywords; trả {id,no,status}
+    wishes/route.ts    # POST (JSON, hoặc multipart khi có ẢNH — chỉ người đăng nhập, 1 ảnh: lib/imageServer nén WebP ≤1280px q72 -> Storage wishes/{id}.webp, lưu `image{url,w,h,path}`; ghi doc hỏng thì xoá ảnh): validate+lọc từ+rate-limit -> nếu có Bearer ID token hợp lệ thì approved (đăng ngay — trừ khi `needsReview` thấy từ nhạy cảm như chết/ghét/tai nạn/tự tử thì vào pending, trả `held:true`; đã có ước approved khác -> 409 `one-public`, luật 1 ước công khai/người qua `findPublicWish`), không thì pending; cấp số #N (transaction meta/counters) + keywords; trả {id,no,status}
     wishes/[id]/comments/route.ts # GET bình luận (ai cũng đọc, lọc hidden, `mine` nếu kèm token) / POST bình luận — CHỈ người đăng nhập (verifyIdToken), validateComment + rate-limit theo uid, tăng commentCount (transaction)
     reports/route.ts   # POST báo cáo điều ước/bình luận — CHỈ người đăng nhập, 1 lần/tài khoản/nội dung, đủ AUTO_HIDE_REPORTS (3) -> tự ẩn
     admin/reports/route.ts # GET báo cáo chưa xử lý (gộp theo nội dung) / PATCH hide|dismiss — checkAdmin
@@ -97,7 +97,7 @@ app/
     reactions/route.ts # GET ?ids= (≤30): cảm xúc CỦA MÌNH (getAll wishes/{id}/reactions/{uid}) / POST {wishId, kind}: bật/tắt — chỉ người đăng nhập (verify strict), chỉ ước approved, transaction đổi doc + FieldValue.increment `reactions.<kind>`
     admin/users/route.ts # GET ?q=&filter=all|banned&page= (listUsers ≤3000 -> lọc/sort bộ nhớ, 20/trang, count() điều ước mỗi người) · GET ?uid= (điều ước của 1 người) / PATCH {uid, action: ban|unban|hide-wishes} (ban = Auth disabled + revokeRefreshTokens; không khoá admin) — checkAdmin
     me/profile/route.ts # PATCH {name} (2–40 ký tự, lọc từ) -> Auth displayName + chép tên lên điều ước/bình luận cũ · POST (body ảnh) -> sharp: xoay EXIF, cắt vuông 256px, bỏ metadata, WebP q78 -> Storage avatars/{uid}/{ts}.webp (token tải Firebase, xoá file cũ) -> Auth photoURL + ảnh trên bình luận cũ · DELETE -> về ảnh Google. Đường ghi strict, rate-limit theo uid
-    me/wishes/route.ts # GET: điều ước CỦA CHÍNH người đăng nhập (where uid==, đơn trường, sort bộ nhớ, ≤500, mọi trạng thái; ?id= chỉ 1 tờ nếu là của mình) / PATCH {id, progress?, skin?, frame?, visibility?} (visibility: approved<->private + tạo shareKey, chỉ khi đang approved/private & không flagged) — chỉ chủ (uid khớp, không thì 404), ghi progress + achievedAt, rate-limit theo uid
+    me/wishes/route.ts # GET: điều ước CỦA CHÍNH người đăng nhập (where uid==, đơn trường, sort bộ nhớ, ≤500, mọi trạng thái; ?id= chỉ 1 tờ nếu là của mình) / PATCH {id, progress?, skin?, frame?, visibility?} (visibility: approved<->private + tạo shareKey, chỉ khi đang approved/private & không flagged; sang công khai mà đang treo ước khác -> 409, luật 1 ước công khai/người) — chỉ chủ (uid khớp, không thì 404), ghi progress + achievedAt, rate-limit theo uid
     wishes/recent/route.ts # GET: 8 ước approved mới nhất {no,text≤110,theme} cho dải "Vừa treo" trang chủ (latestWishes; CDN 60s + memo 60s)
     stats/route.ts     # GET SiteStats {approved, pending, achieved, posts, pioneersLeft}: số LƯU SẴN ở meta/counters (getSiteStats -> 1 read), CDN 30s + memo 30s; fallback SEED. Trang chủ + /tam-su + /tam-su/viet preload (tải song song với JS)
     wishes/stats/route.ts # GET {approved, pending, achieved} — giữ cho client cũ, đọc chung getSiteStats
@@ -106,7 +106,7 @@ app/
     admin/funny-collections/route.ts # GET / POST {title, note = LÍ DO CHUNG bắt buộc, wishIds 2–6 tờ ở MỌI trạng thái -> batch: tạo bộ + tờ thành 'funny' + funnyGroup} / PATCH {id, wishIds} (THÊM tờ vào bộ cũ, tổng ≤ 6 tờ còn hiển thị, dọn id tờ đã rời bộ, từ chối tờ đang ở bộ khác) / DELETE {id} (tờ không có lí do riêng nhận lí do chung làm funnyNote rồi rời bộ) — checkAdmin
     wishes/funny/route.ts # GET ?page=: tab Từng tờ = status=='funny' KHÔNG có funnyGroup (tờ trong bộ chỉ hiện ở Bộ sưu tập); đọc tối đa 1000 rồi lọc + phân trang trong bộ nhớ (Firestore không query "thiếu trường") -> {no,text,theme,note,createdAt}, KHÔNG author; cache CDN 60s
     (app/admin/FunnyCollectionsPanel.tsx: tab Xàm xí — gộp các tờ đã tích "Chọn vào bộ" thành bộ + danh sách bộ)
-    admin/wishes/route.ts # GET ?status=&page= (list + counts, có tab funny) / PATCH approve|reject|pending|funny (funny bắt buộc `note` ≤300 ký tự -> funnyNote; đổi sang trạng thái khác thì xoá funnyNote) — quyền qua lib/adminAuth
+    admin/wishes/route.ts # GET ?status=&page= (list + counts, có tab funny) / PATCH approve|reject|pending|funny (funny bắt buộc `note` ≤300 ký tự -> funnyNote; đổi sang trạng thái khác thì xoá funnyNote; approve ước có uid mà chủ đang treo ước khác -> 409; xử lý ước `held` -> xoá cờ + báo chủ `wish-approved`/`wish-declined`) — quyền qua lib/adminAuth
     forum/route.ts     # GET danh sách bài (livePosts: đọc ≤800 theo createdAt rồi lọc bộ nhớ, memo 15s, CDN 15s) / POST viết bài (strict, wishId tuỳ chọn)
     me/badges/route.ts # GET {stats, pioneer, pioneerNo, pioneersLeft} — trang cá nhân
     forum/count/route.ts # GET {count, pioneersLeft} — giữ cho client cũ, đọc chung getSiteStats (bản mới dùng /api/stats)
@@ -196,7 +196,7 @@ lib/
   skyPhase.ts          # mốc trời theo GIỜ VN (UTC+7): skyPhase dawn/day/dusk/night, vnClock, phaseFromUrl (?sky=), SKY_INIT_SCRIPT (inline ở layout, đặt <html data-sky> trước khi vẽ)
   paperMaterial.ts     # tờ giấy treo cây (WishPapers + DecorPapers): paperTexture (canvas 64×96 vẽ 1 lần: vân giấy dó, viền nhũ vàng, nét mực; RGB=hoạ tiết, A=độ phủ lên màu instance), paperGeometry (cong nhẹ), swingAttribute (aSwing pha/nhịp/biên độ), withPaperSwing (onBeforeCompile: xoay quanh điểm treo theo uTime/uWind) + paperUniforms dùng chung
   windMaterial.ts      # makeWindMaterial(): MeshLambertMaterial + vertex shader gió GPU (.tick)
-  profanity.ts         # containsProfanity + validateWish (≥8 ký tự, ≥2 từ, chặn gõ bừa/lặp từ) + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
+  profanity.ts         # containsProfanity + validateWish (≥30 ký tự, ≥6 chữ, + `needsReview`: từ nhạy cảm -> ước người đăng nhập vào hàng chờ thay vì tự đăng; chặn gõ bừa/lặp từ) + validateComment (≤300) (giữ dấu, khớp theo TỪ; ưu tiên KHÔNG chặn nhầm)
   ratelimit.ts         # rate-limit theo IP (in-memory)
   wishLimit.ts         # server: chống spam ước THEO NGƯỜI (uid / IP băm) ở Firestore `wishLimits/{key}`, kiểm trong transaction cấp số: cách ≥60s, ≤4/giờ, ≤12/ngày, ước ngắn (<25 ký tự) ≤3/ngày, không trùng 8 ước gần nhất (bỏ dấu)
   runtime.ts           # windRef {current,target} + pointer {moved,dragging} + player (vị trí/hướng/ngồi/đích/phím/người khác) + walkTo() — chia sẻ KHÔNG re-render
@@ -335,6 +335,7 @@ KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi ph�
   text: string(<=160), theme: ThemeKey, author?: string,
   keywords: string[],    // searchTokens(text): từ bỏ dấu, cho tìm kiếm array-contains
   uid?: string,  // có khi gửi bởi người đăng nhập Google/Facebook (-> auto-approve)
+  held?: true, heldWord?: string, // người đăng nhập nhưng có chữ nhạy cảm (lib/profanity reviewWord) -> pending chờ đọc; /tai-khoan hiện "Chờ người giữ cây đọc qua", admin thấy chữ khớp; xoá khi admin xử lý
   status: 'pending'|'approved'|'rejected'|'funny'|'private', createdAt: serverTimestamp,
   // 'private' = CHỦ chọn riêng tư (chỉ ước có uid): mọi truy vấn/rules `status=='approved'` tự loại ra; mở qua link bí mật
   image?: { url, w, h, path }, // ảnh đính kèm (chỉ người đăng nhập, 1 ảnh, WebP do server nén); đọc qua readWishImage (chỉ nhận URL firebasestorage, KHÔNG trả path)
@@ -397,7 +398,7 @@ forumPosts/{id}/replies/{id}: { text, sticker?, uid, author, photo?, anon, op, s
 forumPosts/{id}/hugs/{uid}: { on: bool, createdAt }  // bỏ ôm = on:false (không xoá)
 forumReports/{uid__postId__replyId|post}: { type, postId, replyId, uid, reason, resolved, createdAt }
 badges/{uid}: { 'mo-loi'?: ts, pioneerNo?, stats: { comments, replies, reactions, hugs, posts, wishes } }
-notifications/{id}: { uid (người nhận), type (… | wish-follow | wish-step | wish-achieved), actor|null, href, title, text, read, createdAt }
+notifications/{id}: { uid (người nhận), type (… | wish-follow | wish-step | wish-achieved | wish-approved | wish-declined), actor|null, href, title, text, read, createdAt }
 meta/counters.postNo, .pioneers  // số #N bài, số huy hiệu Người Mở Lời đã cấp
 wishes/{id}/comments/{id}.sticker?  // nhãn dán bình luận điều ước
 ```
@@ -417,7 +418,7 @@ Client không có rule đọc → mọi thứ qua API (Admin SDK).
 Vercel: import `.env.local` khi tạo project.
 
 ## 8. Gotchas (đọc trước khi sửa)
-- **Chống spam ước**: `rateLimit` in-memory chỉ chặn trong 1 instance (Vercel có nhiều) → luật thật nằm ở `lib/wishLimit` (Firestore, trong transaction cấp số, đọc TRƯỚC mọi ghi). Ước bị admin gỡ/từ chối vẫn tính vào hạn mức. Đổi ngưỡng ở `WISH_LIMITS`; đổi độ dài tối thiểu ở `MIN_WISH_LEN`/`MIN_WISH_WORDS` (client Composer dùng chung `validateWish`).
+- **Chống spam ước**: `rateLimit` in-memory chỉ chặn trong 1 instance (Vercel có nhiều) → luật thật nằm ở `lib/wishLimit` (Firestore, trong transaction cấp số, đọc TRƯỚC mọi ghi). Ước bị admin gỡ/từ chối vẫn tính vào hạn mức. Đổi ngưỡng ở `WISH_LIMITS`; đổi độ dài tối thiểu ở `MIN_WISH_LEN`/`MIN_WISH_WORDS` (client Composer dùng chung `validateWish`, hiện bộ đếm `.cmp-min`). **1 ước công khai / người**: `findPublicWish` (lib/wishServer) chặn ở POST /api/wishes (gửi công khai) và PATCH /api/me/wishes (riêng tư → công khai); riêng tư không giới hạn; admin duyệt/ước ẩn danh không bị chặn. Check ngoài transaction — gửi song song đã bị luật cách ≥60s của wishLimit chặn.
 - **Trang chủ ≤480px**: cột phải `.wx` (giờ / chuông / tài khoản) xếp DỌC + `.brand` có max-width chừa ~96px, tiêu đề nhỏ lại — thêm nút vào `.wx` thì kiểm lại tiêu đề không bị đè ở 390px.
 - **Diễn đàn/thông báo KHÔNG dùng composite index**: `livePosts` đọc ≤800 bài theo `createdAt` rồi lọc `status`/chủ đề trong bộ nhớ; `notifications`/`forum/mine` chỉ `where uid==` rồi sort bộ nhớ. Khi bài > ~800 hoặc thông báo/người > 60 thì thêm index (status,createdAt) / (uid,createdAt) và query thẳng. Memo `livePosts` là theo instance (15s) — instance khác có thể trễ ≤15s.
 - **Bài ẩn danh vẫn lưu `uid` + `author`** (để chủ quản lí, admin xử lý vi phạm); chỉ `publicPost`/`publicReply` giấu. Đừng trả thẳng doc ra client.

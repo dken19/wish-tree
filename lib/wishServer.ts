@@ -116,3 +116,17 @@ export { millis }
 
 /** Khoá link bí mật cho ước riêng tư: 16 byte ngẫu nhiên -> 22 ký tự base64url (không đoán được như #số). */
 export const newShareKey = () => randomBytes(16).toString('base64url')
+
+/**
+ * Luật "1 người chỉ treo 1 điều ước công khai trên cây tại một thời điểm": tìm ước đang công khai
+ * (status 'approved') khác `exceptId` của uid. Trả { id, no } hoặc null.
+ */
+export async function findPublicWish(db: Firestore, uid: string, exceptId?: string) {
+  const snap = await db.collection('wishes').where('uid', '==', uid).where('status', '==', 'approved').limit(2).get()
+  const d = snap.docs.find((x) => x.id !== exceptId)
+  return d ? { id: d.id, no: typeof d.get('no') === 'number' ? (d.get('no') as number) : null } : null
+}
+
+/** Lời nhắn khi vướng luật 1 ước công khai (`sending` = đang gửi ước mới, gợi ý cất riêng tư). */
+export const onePublicMessage = (no: number | null, sending = true) =>
+  `Bạn đang treo điều ước${no ? ` #${no}` : ''} trên cây rồi. Mỗi người chỉ treo 1 điều ước công khai — chuyển ước đó sang Riêng tư ở "Điều ước của tôi"${sending ? ', hoặc cất ước này ở chế độ Riêng tư' : ' trước'} nhé.`

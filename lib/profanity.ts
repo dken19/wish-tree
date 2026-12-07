@@ -94,20 +94,22 @@ export function containsProfanity(text: string): boolean {
 }
 
 export const MAX_WISH_LEN = 160
-export const MIN_WISH_LEN = 8
-/** Số chữ (từ có chữ cái) tối thiểu — chặn ước 1 từ kiểu "giàu", "aaa", "…". */
-export const MIN_WISH_WORDS = 2
+/** Tối thiểu 30 ký tự / 6 chữ (12/2026): chặn ước cụt kiểu "cực kì giàu", "đỗ nv 1", "have a bf". */
+export const MIN_WISH_LEN = 30
+/** Số chữ (từ có chữ cái) tối thiểu. */
+export const MIN_WISH_WORDS = 6
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string }
 
 export function validateWish(text: string): ValidationResult {
   const t = text.trim()
-  if (t.length < MIN_WISH_LEN) return { ok: false, reason: 'Điều ước hơi ngắn, viết thêm chút nhé.' }
+  if (t.length < MIN_WISH_LEN)
+    return { ok: false, reason: `Điều ước cần ít nhất ${MIN_WISH_LEN} ký tự — kể rõ hơn điều mình mong nhé.` }
   if (t.length > MAX_WISH_LEN)
     return { ok: false, reason: `Tối đa ${MAX_WISH_LEN} ký tự` }
   const words = t.split(/\s+/u).filter((w) => /\p{L}/u.test(w))
   if (words.length < MIN_WISH_WORDS)
-    return { ok: false, reason: 'Điều ước hơi ngắn, viết thêm chút nhé.' }
+    return { ok: false, reason: `Điều ước cần ít nhất ${MIN_WISH_WORDS} chữ — kể rõ hơn điều mình mong nhé.` }
   if (looksLikeGibberish(t))
     return { ok: false, reason: 'Điều ước có vẻ chưa thành câu, viết lại giúp cây nhé.' }
   if (containsProfanity(t))
@@ -147,3 +149,22 @@ export function validateComment(text: string): ValidationResult {
     return { ok: false, reason: 'Bình luận chứa từ ngữ chưa phù hợp.' }
   return { ok: true }
 }
+
+/**
+ * Ước có từ "nhạy cảm" (cái chết, tai nạn, ghét, tự hại, tình dục…) -> KHÔNG tự đăng cho người đăng nhập,
+ * mà vào hàng chờ duyệt tay. Không chặn hẳn (nhiều ước tốt cũng có "chết": "mong ông bà không bao giờ chết"),
+ * chỉ để người giữ cây đọc trước. Khớp theo TỪ trên chữ thường có dấu + vài biến thể không dấu.
+ */
+const REVIEW_WORDS = [
+  'chết', 'chết đi', 'đi chết', 'chet di', 'di chet', 'tự tử', 'tự sát', 'tự hại', 'tu tu', 'kết liễu',
+  'giết', 'xe tông', 'xe đâm', 'xe cán', 'bị đâm', 'tai nạn', 'què', 'tàn tật', 'thương tật',
+  'biến mất', 'ghét', 'nguyền', 'đánh đòn', 'spank', 'sex', 'kink', 'bạo hành',
+]
+const REVIEW_RE = new RegExp(`(^|[^\\p{L}])(${REVIEW_WORDS.join('|')})(?=$|[^\\p{L}])`, 'u')
+
+/** Chữ nhạy cảm đầu tiên tìm thấy (để admin biết vì sao ước bị giữ), hoặc null. */
+export function reviewWord(text: string): string | null {
+  return REVIEW_RE.exec(text.toLowerCase().normalize('NFC'))?.[2] ?? null
+}
+
+export const needsReview = (text: string): boolean => reviewWord(text) !== null

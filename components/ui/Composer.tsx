@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { THEMES, THEME_KEYS, type ThemeKey } from '@/lib/themes'
-import { MAX_WISH_LEN, validateWish } from '@/lib/profanity'
+import { MAX_WISH_LEN, MIN_WISH_LEN, validateWish } from '@/lib/profanity'
 import { useScene } from '@/store/useScene'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { signInGoogle, signOutUser, getIdToken } from '@/lib/auth'
@@ -148,6 +148,8 @@ export default function Composer() {
       showToast(
         approved
           ? `Đã treo điều ước${tag} lên cây.`
+          : data?.held
+            ? `Đã gửi điều ước${tag}. Người giữ cây sẽ đọc qua trước khi treo nhé.`
           : queuePos
             ? `Đã gửi điều ước${tag}. Đang chờ duyệt, bạn đứng thứ ${queuePos} trong hàng. Lần sau đăng nhập Google là hiện ngay.`
             : `Đã gửi điều ước${tag}. Duyệt xong sẽ hiện trên cây. Lần sau đăng nhập Google là hiện ngay.`
@@ -247,6 +249,11 @@ export default function Composer() {
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      {text.trim().length < MIN_WISH_LEN && (
+        <p className="cmp-min" aria-live="polite">
+          {text.trim().length}/{MIN_WISH_LEN} ký tự tối thiểu — kể rõ điều mình mong nhé
+        </p>
+      )}
       {/* Lối sang Trải lòng: kể câu chuyện trước rồi mới ước (mang theo lời ước + chủ đề đang chọn) */}
       <Link
         className="cmp-story"

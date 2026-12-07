@@ -27,6 +27,8 @@ const VERB: Record<string, string> = {
   'wish-follow': 'đã đồng hành cùng điều ước của bạn',
   'wish-step': 'vừa qua một chặng của điều ước bạn đồng hành',
   'wish-achieved': 'đã đạt được điều ước bạn đồng hành',
+  'wish-approved': 'đã đọc và treo điều ước của bạn lên cây',
+  'wish-declined': 'đã đọc điều ước của bạn nhưng chưa treo lên cây',
   'grove-invite': 'mời bạn vào cây',
   'grove-join': 'đã vào cây',
   'grove-wish': 'vừa treo điều ước trong cây',

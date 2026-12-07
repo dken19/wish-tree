@@ -3,10 +3,10 @@ import { statFields, wishDelta } from '@/lib/siteStatsServer'
 import { bumpStat } from '@/lib/badgeServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, getAdminAuth, isAdminConfigured } from '@/lib/firebase.admin'
-import { validateWish } from '@/lib/profanity'
+import { reviewWord, validateWish } from '@/lib/profanity'
 import { isThemeKey } from '@/lib/themes'
 import { ipFromHeaders, rateLimit } from '@/lib/ratelimit'
-import { counterRef, ensureNumbering, newShareKey } from '@/lib/wishServer'
+import { counterRef, ensureNumbering, findPublicWish, newShareKey, onePublicMessage } from '@/lib/wishServer'
 import { privateWishPath, searchTokens, type WishImage } from '@/lib/wishMeta'
 import { MAX_UPLOAD, deleteStorageFile, toWebp, uploadWebp } from '@/lib/imageServer'
 import { getAdminBucket } from '@/lib/firebase.admin'
@@ -86,7 +86,15 @@ export async function POST(req: Request) {
   }
   // Riêng tư chỉ dành cho người đăng nhập (ẩn danh không có chủ để giữ link) -> không lên cây, chỉ mở qua link bí mật.
   const isPrivate = !!uid && body.visibility === 'private'
-  const status = uid ? (isPrivate ? 'private' : 'approved') : 'pending'
+  // có từ nhạy cảm (chết, ghét, tai nạn…) -> giữ lại hàng chờ duyệt tay thay vì tự đăng lên cây
+  const heldWord = uid && !isPrivate ? reviewWord(text) : null
+  const held = heldWord !== null
+  const status = uid ? (isPrivate ? 'private' : held ? 'pending' : 'approved') : 'pending'
+  // 1 người chỉ treo 1 điều ước CÔNG KHAI trên cây tại một thời điểm (riêng tư thì không giới hạn)
+  if (uid && !isPrivate) {
+    const cur = await findPublicWish(getAdminDb()!, uid!)
+    if (cur) return NextResponse.json({ error: onePublicMessage(cur.no), code: 'one-public' }, { status: 409 })
+  }
 
   // Ảnh: chỉ người đăng nhập (ẩn danh vào hàng chờ duyệt tay -> không nhận ảnh, đỡ rủi ro nội dung xấu)
   let webp: Awaited<ReturnType<typeof toWebp>> | null = null
@@ -141,6 +149,8 @@ export async function POST(req: Request) {
         ...(uid ? { uid } : {}),
         ...(shareKey ? { shareKey } : {}),
         ...(image ? { image } : {}),
+        // bị giữ lại chờ duyệt vì có chữ nhạy cảm (admin thấy chữ nào; duyệt/bỏ xong thì xoá)
+        ...(held ? { held: true, heldWord } : {}),
         status,
         commentCount: 0,
         reportCount: 0,
@@ -162,6 +172,7 @@ export async function POST(req: Request) {
     id: ref.id,
     no,
     status,
+    ...(held ? { held: true } : {}),
     author: authorName ?? null,
     image: image ? { url: image.url, w: image.w, h: image.h } : null,
     ...(shareKey ? { privateUrl: privateWishPath(shareKey) } : {}),
