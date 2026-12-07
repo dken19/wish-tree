@@ -4,6 +4,7 @@ import PageShell from '@/components/ui/PageShell'
 import { FORUM_NAME, FORUM_PATH } from '@/lib/forum'
 import { livePosts, pinFirst, summarize } from '@/lib/forumServer'
 import ForumView from './ForumView'
+import { preloadSiteStats } from '@/lib/siteStats'
 import { PostTicket } from './shared'
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export const revalidate = 120
 
 export default async function TamSuPage() {
+  preloadSiteStats() // suất Người Mở Lời (CTA): tải song song với JS
   const latest = pinFirst(await livePosts()).slice(0, 15).map(summarize)
   const fallback = (
     <PageShell title={FORUM_NAME} clock={false}>

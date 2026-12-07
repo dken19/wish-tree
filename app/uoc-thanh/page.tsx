@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import PageShell from '@/components/ui/PageShell'
+import MoreMenu from '@/components/ui/MoreMenu'
 import Icon from '@/components/ui/Icon'
 import { achievedWishes } from '@/lib/journeyServer'
 import { stepsDone } from '@/lib/journey'
@@ -27,12 +28,19 @@ export default async function UocThanhPage() {
       title="Bảng Ước Thành"
       lead="Những tờ ước từng treo lên cây, đi qua từng chặng, rồi chính người viết đánh dấu là đã thành sự thật."
       clock={false}
-      stats={
+      menu={
         n > 0 ? (
-          <p className="ut-stat">
-            <Icon name="check" size={16} />
-            {n >= LIMIT ? `Hơn ${LIMIT}` : n.toLocaleString('vi-VN')} điều ước đã thành
-          </p>
+          <MoreMenu
+            label="Số liệu"
+            items={[]}
+            info={
+              <p className="pg-more-stats">
+                <span>
+                  <b>{n >= LIMIT ? `Hơn ${LIMIT}` : n.toLocaleString('vi-VN')}</b> điều ước đã thành
+                </span>
+              </p>
+            }
+          />
         ) : null
       }
     >

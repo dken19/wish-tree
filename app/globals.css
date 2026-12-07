@@ -948,6 +948,13 @@ canvas {
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
+  /* khung dock cao ~550px dù menu đóng -> không bắt chạm (đã từng che dải "Vừa treo" trên mobile + canvas);
+     chỉ nút cuộn giấy, lớp scrim và mục đang hiện (.open) mới nhận chạm */
+  pointer-events: none;
+}
+.nav-fab,
+.nav-scrim {
+  pointer-events: auto;
 }
 /* lớp chạm bắt click ra ngoài để đóng menu */
 .nav-scrim {

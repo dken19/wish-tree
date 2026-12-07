@@ -2,9 +2,10 @@
 import { create } from 'zustand'
 import type { Condition } from '@/lib/weather'
 import type { AuthUser } from '@/lib/auth'
+import type { SiteStats } from '@/lib/siteStats'
 
-/** achieved = số ước công khai đã thành (Hành trình) -> cây tô vàng ngần ấy tờ. */
-export type WishStats = { approved: number; pending: number; achieved?: number }
+/** Số đếm toàn trang từ /api/stats (lib/siteStats): tờ trên cây, chờ duyệt, đã thành, số bài tâm sự… */
+export type WishStats = SiteStats
 
 type SceneState = {
   // Thời tiết: ngày/đêm theo giờ Việt Nam, nắng/mây/mưa random (DataBridge đặt)
@@ -12,7 +13,7 @@ type SceneState = {
   setCond: (cond: Condition) => void
 
   // Điều ước: cây chỉ treo SỐ tờ = stats.approved (không tải nội dung, không bấm đọc)
-  /** Số điều ước trên cây (approved) + đang chờ duyệt (pending) — từ /api/wishes/stats. null = chưa tải. */
+  /** Số đếm toàn trang (approved/pending/achieved/posts/pioneersLeft) — từ /api/stats. null = chưa tải. */
   stats: WishStats | null
   setStats: (s: WishStats | null) => void
   /** Cộng tạm (optimistic) ngay sau khi gửi, trước lần poll kế tiếp. */

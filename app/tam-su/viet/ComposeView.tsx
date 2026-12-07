@@ -1,4 +1,5 @@
 'use client'
+import { loadSiteStats } from '@/lib/siteStats'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useScene } from '@/store/useScene'
@@ -160,10 +161,7 @@ export default function ComposeView() {
   const [myWishes, setMyWishes] = useState<MyWish[] | null>(null)
   const [pioneersLeft, setPioneersLeft] = useState<number | null>(null)
   useEffect(() => {
-    fetch('/api/forum/count')
-      .then((r) => r.json())
-      .then((b) => setPioneersLeft(typeof b.pioneersLeft === 'number' ? b.pioneersLeft : null))
-      .catch(() => {})
+    loadSiteStats().then((b) => setPioneersLeft(b ? b.pioneersLeft : null))
   }, [])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)

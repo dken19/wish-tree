@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { sumDelta, wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { checkAdmin } from '@/lib/adminAuth'
@@ -46,6 +47,7 @@ export async function POST(req: Request) {
   const ref = db.collection('funnyCollections').doc()
   const batch = db.batch()
   batch.set(ref, { title, note, wishIds: ids, createdAt: FieldValue.serverTimestamp(), createdBy: by })
+  writeStats(batch, db, sumDelta(...docs.map((d) => wishDelta(d.data(), { status: 'funny' }))))
   for (const d of docs) {
     const moved = d.get('status') !== 'funny'
     batch.update(d.ref, {
@@ -93,6 +95,7 @@ export async function PATCH(req: Request) {
   const by = auth.email ?? 'secret'
   const batch = db.batch()
   batch.update(ref, { wishIds: [...keep, ...add] })
+  writeStats(batch, db, sumDelta(...docs.map((d) => wishDelta(d.data(), { status: 'funny' }))))
   for (const d of docs) {
     const moved = d.get('status') !== 'funny'
     batch.update(d.ref, {

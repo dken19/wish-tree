@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { checkAdmin } from '@/lib/adminAuth'
@@ -117,6 +118,7 @@ export async function PATCH(req: Request) {
         if (wasHidden !== hide)
           t.update(wishRef, { commentCount: FieldValue.increment(hide ? -1 : 1) })
       } else if (action === 'hide') {
+        writeStats(t, db, wishDelta(target.data(), { status: 'rejected' }))
         t.update(targetRef, {
           status: 'rejected',
           flagged: false,
@@ -125,6 +127,8 @@ export async function PATCH(req: Request) {
           reviewedAt: FieldValue.serverTimestamp(),
         })
       } else {
+        if (target.get('flagged'))
+          writeStats(t, db, wishDelta(target.data(), { ...target.data(), status: target.get('flaggedFrom') === 'private' ? 'private' : 'approved' }))
         t.update(targetRef, {
           ...(target.get('flagged') ? { status: target.get('flaggedFrom') === 'private' ? 'private' : 'approved' } : {}),
           flaggedFrom: FieldValue.delete(),

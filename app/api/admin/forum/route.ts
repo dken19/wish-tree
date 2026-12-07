@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { postDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { checkAdmin } from '@/lib/adminAuth'
@@ -115,8 +116,13 @@ export async function PATCH(req: Request) {
         t.update(pRef, { replyCount: FieldValue.increment(hide ? -1 : 1) })
       }
     })
-  } else if (p.get('status') !== 'deleted') {
-    await pRef.update(hide ? { status: 'hidden' } : { status: 'live', flagged: false })
+  } else {
+    await db.runTransaction(async (t) => {
+      const cur = await t.get(pRef)
+      if (!cur.exists || cur.get('status') === 'deleted') return
+      writeStats(t, db, postDelta(cur.get('status'), hide ? 'hidden' : 'live'))
+      t.update(pRef, hide ? { status: 'hidden' } : { status: 'live', flagged: false })
+    })
   }
 
   const reps = await db.collection('forumReports').where('postId', '==', postId).limit(200).get()

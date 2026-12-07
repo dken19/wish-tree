@@ -4345,18 +4345,6 @@ button.wj-step:disabled {
 }
 
 /* ---------- BẢNG ƯỚC THÀNH (/uoc-thanh) — vé ước đã thành, dấu mộc xanh "Đã thành" ---------- */
-.ut-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-  background: #2f7d55;
-}
 .ut-list {
   margin-top: 6px;
 }
@@ -4679,29 +4667,9 @@ button.wj-step:disabled {
 }
 
 /* trang 1 cây */
-.gv-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.gv-back {
   margin: 0 0 12px;
-}
-.gv-stat {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--pg-ink);
-  background: color-mix(in srgb, var(--pg-bg) 88%, transparent);
-}
-.gv-private {
-  color: #fff;
-  background: rgba(58, 70, 100, 0.85);
-}
-.gv-tabs {
-  margin-bottom: 14px;
+  color: var(--pg-hero-ink, var(--pg-ink));
 }
 .gv-stage {
   position: relative;
@@ -4712,7 +4680,7 @@ button.wj-step:disabled {
   position: relative;
   width: 100%;
   max-width: 560px;
-  height: clamp(260px, 62vw, 340px);
+  height: clamp(300px, 78vw, 400px);
   margin: 0 auto;
   touch-action: pan-y;
   cursor: grab;
@@ -4726,7 +4694,15 @@ button.wj-step:disabled {
   background: radial-gradient(closest-side, color-mix(in srgb, #3f7d4f 30%, transparent), transparent 70%) center 40% / 70% 70% no-repeat;
 }
 .gv-join .gv-3d {
-  height: 220px;
+  height: 260px;
+}
+.gv-stage-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.gv-stage-empty p {
+  margin: 0;
 }
 .gv-stage-empty,
 .gv-stage-hint {
@@ -4839,6 +4815,12 @@ button.wj-step:disabled {
 }
 .gv-compose .gv-actions {
   justify-content: flex-end;
+}
+.gv-compose .gv-count + .pg-btn {
+  order: 2;
+}
+.gv-compose .gv-actions .pg-btn:last-child {
+  order: 1;
 }
 .gv-count {
   margin-right: auto;
@@ -5035,4 +5017,96 @@ button.wj-step:disabled {
   .gv-by-row {
     flex-direction: column;
   }
+}
+
+/* ---------- Nút "…" cạnh tiêu đề (components/ui/MoreMenu) ---------- */
+.pg-more {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+.ntf-page + .pg-more {
+  margin-left: 0;
+}
+.pg-more-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--pg-hero-ink);
+  background: color-mix(in srgb, var(--pg-hero-ink) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pg-hero-ink) 22%, transparent);
+  cursor: pointer;
+}
+.pg-more-btn:hover,
+.pg-more-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--pg-hero-ink) 22%, transparent);
+}
+.pg-more-btn:focus-visible {
+  outline: 2px solid var(--pg-hero-ink);
+  outline-offset: 2px;
+}
+.pg-more-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 32px));
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45);
+  font-family: inherit;
+}
+.pg-more-info {
+  padding: 8px 10px 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--pg-ink2);
+}
+.pg-more-info + [role="menu"] {
+  border-top: 1px solid var(--pg-line);
+  padding-top: 4px;
+}
+.pg-more-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--pg-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.pg-more-item span {
+  flex: 1;
+}
+.pg-more-item:hover,
+.pg-more-item:focus-visible {
+  background: color-mix(in srgb, var(--pg-ink) 7%, transparent);
+  outline: none;
+}
+.pg-more-item[aria-checked="true"] {
+  font-weight: 700;
+}
+/* dòng số liệu gọn trong menu: "6 thành viên · 5 điều ước" */
+.pg-more-stats {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.pg-more-stats b {
+  color: var(--pg-ink);
+  font-variant-numeric: tabular-nums;
 }

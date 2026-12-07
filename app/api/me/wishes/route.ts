@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
@@ -116,7 +117,20 @@ export async function PATCH(req: Request) {
     // giữ shareKey cũ khi quay lại riêng tư -> link đã gửi bạn bè vẫn mở được
     if (body.visibility === 'private' && !shareKey) patch.shareKey = shareKey = newShareKey()
   }
-  await ref.update(patch)
+  // + số đếm toàn trang (đổi công khai/riêng tư, Đã đạt) trong cùng batch; điều kiện lastUpdateTime:
+  // doc đổi giữa lúc đọc và ghi (vd admin vừa ẩn) -> từ chối thay vì cộng/trừ sai
+  const db = getAdminDb()!
+  const batch = db.batch()
+  batch.update(ref, patch, { lastUpdateTime: doc.updateTime! })
+  writeStats(batch, db, wishDelta(doc.data(), {
+    status: patch.status ?? doc.get('status'),
+    progress: hasProgress ? body.progress : doc.get('progress'),
+  }))
+  try {
+    await batch.commit()
+  } catch {
+    return deny(409, 'Điều ước vừa thay đổi, tải lại trang rồi thử lại nhé')
+  }
   revalidateWishPage(doc.get('no'), shareKey)
   if (hasProgress || hasVis) {
     try {

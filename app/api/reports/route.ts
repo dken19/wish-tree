@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
           patch.flagged = true
           // nhớ chế độ cũ: admin "Bỏ qua" thì trả về đúng riêng tư/công khai
           patch.flaggedFrom = st
+          writeStats(t, db, wishDelta(target.data(), { status: 'pending' }))
           hiddenNo = target.get('no')
           hiddenKey = target.get('shareKey')
         }

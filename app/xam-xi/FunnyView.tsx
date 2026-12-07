@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { THEMES, isThemeKey } from '@/lib/themes'
 import { formatNo, formatWishTime } from '@/lib/wishMeta'
 import PageShell from '@/components/ui/PageShell'
+import MoreMenu from '@/components/ui/MoreMenu'
 import Icon from '@/components/ui/Icon'
 
 type Item = {
@@ -142,15 +143,17 @@ export default function FunnyView() {
     <PageShell
       title="Góc xàm xí"
       lead="Những điều ước không được treo lên cây, nhưng đọc thì vui. Mỗi tờ (hoặc cả bộ) có kèm lời phê của người giữ cây. Tên người viết được giấu đi."
+      menu={
+        <MoreMenu
+          label="Cách xem"
+          items={[
+            { key: 'to', label: 'Từng tờ', icon: 'list', on: view === 'to', onSelect: () => router.push('/xam-xi') },
+            { key: 'bo', label: 'Bộ sưu tập', icon: 'book', on: view === 'bo', onSelect: () => router.push('/xam-xi?view=bo') },
+          ]}
+        />
+      }
     >
-      <div className="pg-chips fx-tabs" role="group" aria-label="Cách xem">
-        <button className="pg-chip" aria-pressed={view === 'to'} onClick={() => router.push('/xam-xi')}>
-          Từng tờ
-        </button>
-        <button className="pg-chip" aria-pressed={view === 'bo'} onClick={() => router.push('/xam-xi?view=bo')}>
-          Bộ sưu tập
-        </button>
-      </div>
+      {view === 'bo' && <h2 className="pg-count">Bộ sưu tập</h2>}
 
       {view === 'bo' ? (
         <Collections />

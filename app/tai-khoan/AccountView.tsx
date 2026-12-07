@@ -13,6 +13,7 @@ import { PROGRESS_LABEL, formatNo, splitWishTime, type WishImage, type WishProgr
 import ProfileCard from './ProfileCard'
 import BadgeQuests from './BadgeQuests'
 import UserCode from '@/app/cay-cua-toi/UserCode'
+import MoreMenu from '@/components/ui/MoreMenu'
 import WishPhoto from '@/components/ui/WishPhoto'
 import { stepsDone, type JourneyStep } from '@/lib/journey'
 
@@ -211,23 +212,23 @@ export default function AccountView() {
     <PageShell
       title="Điều ước của tôi"
       lead="Những điều ước bạn đã treo khi đăng nhập. Đánh dấu điều nào đang cố gắng, điều nào đã đạt được."
-      stats={
+      menu={
         user &&
         items && (
-          <dl className="pg-stats">
-            <div>
-              <dt>điều ước đã viết</dt>
-              <dd>{counts.all.toLocaleString('vi-VN')}</dd>
-            </div>
-            <div>
-              <dt>đang cố gắng</dt>
-              <dd>{counts.trying.toLocaleString('vi-VN')}</dd>
-            </div>
-            <div>
-              <dt>đã đạt được</dt>
-              <dd>{counts.achieved.toLocaleString('vi-VN')}</dd>
-            </div>
-          </dl>
+          <MoreMenu
+            label="Số liệu điều ước"
+            items={[]}
+            info={
+              <p className="pg-more-stats">
+                <span>
+                  <b>{counts.all.toLocaleString('vi-VN')}</b> điều ước đã viết
+                </span>
+                <span>
+                  <b>{counts.trying.toLocaleString('vi-VN')}</b> đang cố gắng · <b>{counts.achieved.toLocaleString('vi-VN')}</b> đã đạt được
+                </span>
+              </p>
+            }
+          />
         )
       }
     >

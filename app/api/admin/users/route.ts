@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { sumDelta, wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import type { UserRecord } from 'firebase-admin/auth'
 import { checkAdmin, isAdminEmail } from '@/lib/adminAuth'
@@ -143,7 +144,9 @@ export async function PATCH(req: Request) {
   const by = auth.email ?? 'secret'
   for (let i = 0; i < snap.docs.length; i += 400) {
     const batch = db.batch()
-    for (const d of snap.docs.slice(i, i + 400))
+    const chunk = snap.docs.slice(i, i + 400)
+    writeStats(batch, db, sumDelta(...chunk.map((d) => wishDelta(d.data(), { status: 'rejected' }))))
+    for (const d of chunk)
       batch.update(d.ref, {
         status: 'rejected',
         flagged: false,

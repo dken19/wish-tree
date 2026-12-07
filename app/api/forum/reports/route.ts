@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { postDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
         if (!replyId && target.get('status') === 'live') {
           patch.status = 'hidden'
           patch.flagged = true
+          writeStats(t, db, postDelta('live', 'hidden'))
         }
         hiddenNo = post.get('no')
       }

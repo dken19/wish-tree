@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { postDelta, statFields } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
@@ -175,7 +176,11 @@ export async function POST(req: Request) {
         },
         { merge: true }
       )
-      t.set(counterRef(db), { postNo: no, ...(awarded ? { pioneers: pioneers + 1 } : {}) }, { merge: true })
+      t.set(
+        counterRef(db),
+        { postNo: no, ...(awarded ? { pioneers: pioneers + 1 } : {}), ...statFields(postDelta(null, 'live')) },
+        { merge: true }
+      )
       const stats = readStats(bd.get('stats'))
       stats.posts += 1
       const badge = viewer.admin ? null : bestBadge(stats, has || awarded)

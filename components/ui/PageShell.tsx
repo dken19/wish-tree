@@ -195,6 +195,7 @@ export default function PageShell({
   backHref = '/',
   plainTitle = false,
   stats,
+  menu,
   clock = true,
   skyTheme,
   children,
@@ -209,6 +210,8 @@ export default function PageShell({
   plainTitle?: boolean
   /** Khối số liệu dưới câu dẫn (vd /dieu-uoc: số điều ước đang treo + chờ duyệt). */
   stats?: React.ReactNode
+  /** Nút "…" ở góc phải dòng tiêu đề (<MoreMenu>): gom số liệu phụ + chuyển chế độ xem cho đỡ tốn chỗ. */
+  menu?: React.ReactNode
   /** Dòng giờ Hà Nội dưới tiêu đề; /dieu-uoc tắt cho gọn (người vào chỉ để xem điều ước). */
   clock?: boolean
   /** Chủ đề đang xem (vd /dieu-uoc?theme=yeu) -> đèn trời nền đổi kiểu theo chủ đề. */
@@ -235,6 +238,7 @@ export default function PageShell({
               <h1 className={plainTitle ? 'plain' : undefined}>{title}</h1>
               {/* chuông thông báo (chỉ hiện khi đã đăng nhập) */}
               <NotificationBell variant="page" />
+              {menu}
             </div>
             {(lead || stats || clock) && (
               <div className="pg-hero-sub">

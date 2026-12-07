@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { statFields, wishDelta } from '@/lib/siteStatsServer'
 import { bumpStat } from '@/lib/badgeServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, getAdminAuth, isAdminConfigured } from '@/lib/firebase.admin'
@@ -129,7 +130,8 @@ export async function POST(req: Request) {
       const c = await t.get(counterRef(db))
       commitLimit()
       const n = ((c.data()?.wishNo as number | undefined) ?? 0) + 1
-      t.set(counterRef(db), { wishNo: n }, { merge: true })
+      // + số đếm toàn trang (tờ trên cây / chờ duyệt) ghi chung lệnh -> không tốn thêm lượt ghi
+      t.set(counterRef(db), { wishNo: n, ...statFields(wishDelta(null, { status })) }, { merge: true })
       t.set(ref, {
         no: n,
         text: text.trim(),

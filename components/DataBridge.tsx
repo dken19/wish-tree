@@ -4,6 +4,7 @@ import { randomDayWeather, randomWind } from '@/lib/weather'
 import { phaseFromUrl, skyPhase } from '@/lib/skyPhase'
 import { windRef } from '@/lib/runtime'
 import { useScene } from '@/store/useScene'
+import { loadSiteStats } from '@/lib/siteStats'
 
 // Cầu nối dữ liệu (render rỗng): số điều ước (cây treo đúng ngần ấy tờ) + thời tiết (giờ VN + random).
 // Cây KHÔNG tải nội dung điều ước (không bấm đọc trên cây) -> không tốn lượt đọc Firestore cho từng ước.
@@ -11,28 +12,23 @@ export default function DataBridge() {
   const setCond = useScene((s) => s.setCond)
   const setStats = useScene((s) => s.setStats)
 
-  // Số điều ước trên cây + đang chờ duyệt: poll 60s, chỉ khi tab đang hiện (đỡ pin + lượt đọc)
+  // Số đếm toàn trang (tờ trên cây, chờ duyệt, số bài tâm sự ở menu…): 1 request /api/stats dùng chung
+  // (trang chủ đã preload -> tải song song với JS). Poll 60s, chỉ khi tab đang hiện (đỡ pin + lượt đọc).
   useEffect(() => {
     let alive = true
-    async function fetchStats() {
+    async function fetchStats(fresh: boolean) {
       if (document.visibilityState !== 'visible') return
-      try {
-        const r = await fetch('/api/wishes/stats')
-        if (!r.ok) return
-        const j = await r.json()
-        if (alive && typeof j.approved === 'number' && typeof j.pending === 'number')
-          setStats({ approved: j.approved, pending: j.pending, achieved: typeof j.achieved === 'number' ? j.achieved : 0 })
-      } catch {
-        /* giữ số cũ */
-      }
+      const s = await loadSiteStats(fresh)
+      if (alive && s) setStats(s) // lỗi -> giữ số cũ
     }
-    fetchStats()
-    const id = setInterval(fetchStats, 60 * 1000)
-    document.addEventListener('visibilitychange', fetchStats)
+    const onVisible = () => fetchStats(true)
+    fetchStats(false)
+    const id = setInterval(onVisible, 60 * 1000)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       alive = false
       clearInterval(id)
-      document.removeEventListener('visibilitychange', fetchStats)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [setStats])
 

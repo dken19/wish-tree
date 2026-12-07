@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { wishDelta, writeStats } from '@/lib/siteStatsServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { checkAdmin } from '@/lib/adminAuth'
@@ -126,13 +127,17 @@ export async function PATCH(req: Request) {
 
   const db = getAdminDb()!
   const ref = db.collection('wishes').doc(id)
-  const cur = await ref.get()
-  if (!cur.exists) return deny(404, 'Không tìm thấy điều ước')
-  // "Duyệt" ước mà CHỦ đã chọn riêng tư -> giữ riêng tư (admin không tự công khai hộ người viết)
-  const wasPrivate = cur.get('status') === 'private' || cur.get('flaggedFrom') === 'private'
-  const status: string = action === 'approve' && wasPrivate ? 'private' : next[action]
+  let status = ''
   try {
-    await ref.update({
+    // transaction: đọc trạng thái cũ + đổi + cộng/trừ số đếm toàn trang cùng lúc (không lệch khi 2 admin bấm)
+    const found = await db.runTransaction(async (t) => {
+      const cur = await t.get(ref)
+      if (!cur.exists) return false
+      // "Duyệt" ước mà CHỦ đã chọn riêng tư -> giữ riêng tư (admin không tự công khai hộ người viết)
+      const wasPrivate = cur.get('status') === 'private' || cur.get('flaggedFrom') === 'private'
+      status = action === 'approve' && wasPrivate ? 'private' : next[action]
+      writeStats(t, db, wishDelta(cur.data(), { ...cur.data(), status }))
+      t.update(ref, {
         status,
         flaggedFrom: FieldValue.delete(),
         flagged: false,
@@ -142,6 +147,9 @@ export async function PATCH(req: Request) {
         // rời trạng thái xàm xí -> rời bộ luôn (đánh dấu lại 'funny' thì giữ bộ)
         ...(action === 'funny' ? {} : { funnyGroup: FieldValue.delete() }),
       })
+      return true
+    })
+    if (!found) return deny(404, 'Không tìm thấy điều ước')
   } catch {
     return deny(404, 'Không tìm thấy điều ước')
   }

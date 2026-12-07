@@ -1,10 +1,12 @@
 'use client'
+import { loadSiteStats } from '@/lib/siteStats'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useScene } from '@/store/useScene'
 import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
+import MoreMenu from '@/components/ui/MoreMenu'
 import { FORUM_NAME, FORUM_PATH, TOPICS, TOPIC_KEYS, isForumSort, isTopicKey, loadSeen, type ForumPostSummary } from '@/lib/forum'
 import { GoogleButton, PostTicket, authed } from './shared'
 import Badge from '@/components/ui/Badge'
@@ -79,19 +81,16 @@ function WriteCta() {
   }
   useEffect(() => {
     let alive = true
-    fetch('/api/forum/count')
-      .then((r) => r.json())
-      .then((b) => {
-        if (!alive) return
+    loadSiteStats().then((b) => {
+        if (!alive || !b) return
         // đọc cờ "đã ẩn" cùng lúc có số suất (trong callback, không setState đồng bộ trong effect)
         let off = false
         try {
           off = localStorage.getItem(CTA_HIDE_KEY) === '1'
         } catch {}
         setHidden(off)
-        setLeft(typeof b.pioneersLeft === 'number' ? b.pioneersLeft : 0)
+        setLeft(b.pioneersLeft)
       })
-      .catch(() => {})
     return () => {
       alive = false
     }
@@ -183,18 +182,27 @@ export default function ForumView() {
       title={FORUM_NAME}
       clock={false}
       lead="Ngồi xuống dưới gốc cây, kể điều bạn đang mang. Có thể đăng ẩn danh, mọi người sẽ lắng nghe."
+      menu={
+        <MoreMenu
+          label="Chế độ xem"
+          info={data && !mine ? <p className="pg-more-stats"><span><b>{data.total.toLocaleString('vi-VN')}</b> bài tâm sự</span></p> : undefined}
+          items={[
+            { key: 'all', label: 'Bài của mọi người', icon: 'chat', on: !mine, onSelect: () => go({ view: null }) },
+            { key: 'mine', label: 'Bài của tôi', icon: 'user', on: mine, onSelect: () => go({ view: 'cua-toi' }) },
+          ]}
+        />
+      }
     >
 
       <div className="fr-bar">
-        <div className="pg-chips" role="group" aria-label="Chế độ xem">
-          <button className="pg-chip" aria-pressed={!mine} onClick={() => go({ view: null })}>
-            Mọi người
+        {mine ? (
+          <button className="pg-act" onClick={() => go({ view: null })}>
+            <Icon name="back" size={16} />
+            Bài của mọi người
           </button>
-          <button className="pg-chip" aria-pressed={mine} onClick={() => go({ view: 'cua-toi' })}>
-            <Icon name="user" size={15} />
-            Bài của tôi
-          </button>
-        </div>
+        ) : (
+          <span />
+        )}
         <Link className="pg-btn primary fr-bar-write" href={`${FORUM_PATH}/viet`} aria-label="Viết bài">
           <Icon name="pen" size={16} />
           <span>Viết bài</span>

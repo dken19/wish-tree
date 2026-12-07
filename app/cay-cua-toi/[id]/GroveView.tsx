@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
 import Spinner from '@/components/ui/Spinner'
+import MoreMenu from '@/components/ui/MoreMenu'
 import ReactionIcon from '@/components/ui/ReactionIcon'
 import { THEMES, THEME_KEYS, isThemeKey, type ThemeKey } from '@/lib/themes'
 import { validateWish } from '@/lib/profanity'
@@ -20,7 +21,7 @@ const GroveTree3D = dynamic(() => import('@/components/three/GroveTree3D'), {
   loading: () => <div className="gv-3d gv-3d-wait" aria-hidden />,
 })
 
-type Tab = 'uoc' | 'nguoi' | 'cai-dat'
+type Tab = 'uoc' | 'viet' | 'nguoi' | 'cai-dat'
 type State =
   | { kind: 'loading' }
   | { kind: 'member'; grove: GroveDetail }
@@ -39,6 +40,7 @@ export default function GroveView({ id, inviteCode }: { id: string; inviteCode: 
     return g ? { kind: 'member', grove: g } : { kind: 'closed', message: 'Không tìm thấy cây' }
   })
   const [nonce, setNonce] = useState(0)
+  const [tab, setTab] = useState<Tab>('uoc')
 
   useEffect(() => {
     if (DEMO || !user) return
@@ -61,9 +63,33 @@ export default function GroveView({ id, inviteCode }: { id: string; inviteCode: 
 
   const title = state.kind === 'member' ? state.grove.name : state.kind === 'preview' ? state.preview.name : 'Cây của tôi'
   const lead = state.kind === 'member' ? state.grove.desc || undefined : undefined
+  const g = state.kind === 'member' ? state.grove : null
+
+  // số liệu + các mục của cây gom vào nút "…" cạnh tiêu đề (đỡ tốn chỗ đầu trang)
+  const menu = g && (
+    <MoreMenu
+      label="Mục trong cây"
+      info={
+        <p className="pg-more-stats">
+          <span>
+            <b>{g.memberCount}</b> thành viên · <b>{g.wishCount}</b> điều ước
+          </span>
+          <span>Cây kín: chỉ thành viên mới đọc được điều ước.</span>
+        </p>
+      }
+      items={[
+        { key: 'uoc', label: 'Điều ước', icon: 'tree', on: tab === 'uoc', onSelect: () => setTab('uoc') },
+        { key: 'viet', label: 'Treo điều ước', icon: 'pen', on: tab === 'viet', onSelect: () => setTab('viet') },
+        { key: 'nguoi', label: 'Thành viên · Mời', icon: 'users', on: tab === 'nguoi', onSelect: () => setTab('nguoi') },
+        ...(g.role === 'owner'
+          ? [{ key: 'cai-dat', label: 'Cài đặt cây', icon: 'pin' as const, on: tab === 'cai-dat', onSelect: () => setTab('cai-dat') }]
+          : []),
+      ]}
+    />
+  )
 
   return (
-    <PageShell title={title} lead={lead} clock={false} backHref={GROVE_PATH} backLabel="Cây của tôi">
+    <PageShell title={title} lead={lead} clock={false} backHref={GROVE_PATH} backLabel="Cây của tôi" menu={menu}>
       {!ready && <p className="pg-status">Đang kiểm tra đăng nhập…</p>}
       {ready && !user && (
         <LoginCard
@@ -88,7 +114,13 @@ export default function GroveView({ id, inviteCode }: { id: string; inviteCode: 
         <JoinCard preview={state.preview} code={inviteCode ?? ''} onJoined={() => setNonce((n) => n + 1)} />
       )}
       {user && state.kind === 'member' && (
-        <Member grove={state.grove} onChange={(g) => setState({ kind: 'member', grove: g })} onGone={() => router.push(GROVE_PATH)} />
+        <Member
+          grove={state.grove}
+          tab={tab}
+          setTab={setTab}
+          onChange={(next) => setState({ kind: 'member', grove: next })}
+          onGone={() => router.push(GROVE_PATH)}
+        />
       )}
     </PageShell>
   )
@@ -127,43 +159,49 @@ function JoinCard({ preview, code, onJoined }: { preview: GrovePreview; code: st
   )
 }
 
-function Member({ grove, onChange, onGone }: { grove: GroveDetail; onChange: (g: GroveDetail) => void; onGone: () => void }) {
-  const [tab, setTab] = useState<Tab>('uoc')
+function Member({
+  grove,
+  tab,
+  setTab,
+  onChange,
+  onGone,
+}: {
+  grove: GroveDetail
+  tab: Tab
+  setTab: (t: Tab) => void
+  onChange: (g: GroveDetail) => void
+  onGone: () => void
+}) {
   const owner = grove.role === 'owner'
+  const back = (
+    <button className="pg-act gv-back" onClick={() => setTab('uoc')}>
+      <Icon name="back" size={16} />
+      Về cây
+    </button>
+  )
   return (
     <>
-      <div className="gv-bar">
-        <span className="gv-stat">
-          <Icon name="users" size={15} />
-          {grove.memberCount} thành viên
-        </span>
-        <span className="gv-stat">{grove.wishCount} điều ước</span>
-        <span className="gv-stat gv-private">
-          <Icon name="lock" size={14} />
-          Cây kín
-        </span>
-      </div>
-      <div className="pg-chips gv-tabs" role="group" aria-label="Mục trong cây">
-        {(
-          [
-            ['uoc', 'Điều ước'],
-            ['nguoi', 'Thành viên · Mời'],
-            ...(owner ? [['cai-dat', 'Cài đặt']] : []),
-          ] as [Tab, string][]
-        ).map(([k, label]) => (
-          <button key={k} className="pg-chip" aria-pressed={tab === k} onClick={() => setTab(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === 'uoc' && <Wishes grove={grove} onChange={onChange} onInvite={() => setTab('nguoi')} />}
-      {tab === 'nguoi' && <People grove={grove} onChange={onChange} onGone={onGone} />}
-      {tab === 'cai-dat' && owner && <Settings grove={grove} onChange={onChange} onGone={onGone} />}
+      {/* 'uoc' và 'viet' dùng CHUNG một <Wishes> (giữ tờ đang xem khi qua lại) */}
+      {(tab === 'uoc' || tab === 'viet') && (
+        <Wishes grove={grove} onChange={onChange} writing={tab === 'viet'} setTab={setTab} />
+      )}
+      {tab === 'nguoi' && (
+        <>
+          {back}
+          <People grove={grove} onChange={onChange} onGone={onGone} />
+        </>
+      )}
+      {tab === 'cai-dat' && owner && (
+        <>
+          {back}
+          <Settings grove={grove} onChange={onChange} onGone={onGone} />
+        </>
+      )}
     </>
   )
 }
 
-function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (g: GroveDetail) => void; onInvite: () => void }) {
+function Wishes({ grove, onChange, writing, setTab }: { grove: GroveDetail; onChange: (g: GroveDetail) => void; writing: boolean; setTab: (t: Tab) => void }) {
   const showToast = useScene((s) => s.showToast)
   const [text, setText] = useState('')
   const [theme, setTheme] = useState<ThemeKey>('mo')
@@ -221,9 +259,9 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
 
   // đổi chế độ xem: về băng trượt thì nhảy ngay tới tờ đang chọn
   useEffect(() => {
-    if (view === 'slide') goTo(idx, false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi đổi chế độ
-  }, [view])
+    if (view === 'slide' && !writing) goTo(idx, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ khi đổi chế độ / quay lại từ ô viết
+  }, [view, writing])
 
   const send = async () => {
     const v = validateWish(text)
@@ -249,6 +287,8 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
       onChange({ ...grove, wishes: [wish, ...grove.wishes], wishCount: grove.wishCount + 1 })
       setText('')
       setActive(wish.id)
+      setView('slide')
+      setTab('uoc')
       requestAnimationFrame(() => goTo(0))
       showToast('Đã treo điều ước lên cây của nhóm')
     } catch {
@@ -289,13 +329,21 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
       <div className="gv-stage">
         <GroveTree3D seed={grove.id} wishes={wishes} active={view === 'slide' ? cur : active} onPick={pick} />
         {wishes.length === 0 ? (
-          <p className="gv-stage-empty">Cây còn trống. Treo tờ ước đầu tiên của nhóm nhé.</p>
-        ) : (
+          !writing && (
+            <div className="gv-stage-empty">
+              <p>Cây còn trống. Treo tờ ước đầu tiên của nhóm nhé.</p>
+              <button className="pg-btn primary" onClick={() => setTab('viet')}>
+                <Icon name="pen" size={16} />
+                Treo điều ước
+              </button>
+            </div>
+          )
+        ) : writing ? null : (
           <p className="gv-stage-hint">Kéo ngang để xoay cây · bấm một tờ để đọc</p>
         )}
       </div>
 
-      {wishes.length > 0 && (
+      {!writing && wishes.length > 0 && (
         <section className="gv-read" aria-labelledby="gv-read-h">
           <div className="gv-read-head">
             <h2 id="gv-read-h" className="gv-h3">
@@ -359,6 +407,7 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
         </section>
       )}
 
+      {writing && (
       <form
         className="gv-compose"
         onSubmit={(e) => {
@@ -374,6 +423,7 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
           value={text}
           maxLength={160}
           rows={3}
+          autoFocus
           placeholder="Chỉ người trong cây mới đọc được…"
           onChange={(e) => {
             setText(e.target.value)
@@ -401,11 +451,15 @@ function Wishes({ grove, onChange, onInvite }: { grove: GroveDetail; onChange: (
             {busy === 'send' && <Spinner />}
             Treo lên cây
           </button>
+          <button className="pg-btn" type="button" onClick={() => setTab('uoc')} disabled={busy === 'send'}>
+            Thôi
+          </button>
         </div>
       </form>
+      )}
 
-      {grove.memberCount < 2 && (
-        <button className="gv-nudge" onClick={onInvite}>
+      {!writing && grove.memberCount < 2 && (
+        <button className="gv-nudge" onClick={() => setTab('nguoi')}>
           <Icon name="users" size={18} />
           Cây mới có mình bạn. Mời cả nhóm vào để cùng treo ước.
         </button>

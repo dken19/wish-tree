@@ -1,5 +1,4 @@
 'use client'
-import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useScene } from '@/store/useScene'
 import Icon, { type IconName } from './Icon'
@@ -94,15 +93,8 @@ export default function NavDock() {
   const navOpen = useScene((s) => s.navOpen)
   const setNavOpen = useScene((s) => s.setNavOpen)
   const composerOpen = useScene((s) => s.composerOpen)
-  // số bài ở Gốc Cây Tâm Sự: chỉ tải khi mở menu lần đầu (đỡ 1 request cho người không mở)
-  const [postCount, setPostCount] = useState<number | null>(null)
-  useEffect(() => {
-    if (!navOpen || postCount !== null) return
-    fetch('/api/forum/count')
-      .then((r) => r.json())
-      .then((b) => setPostCount(typeof b.count === 'number' ? b.count : 0))
-      .catch(() => {})
-  }, [navOpen, postCount])
+  // số bài ở Gốc Cây Tâm Sự: có sẵn trong số đếm toàn trang (DataBridge tải 1 lần /api/stats) -> không request riêng
+  const postCount = useScene((s) => s.stats?.posts ?? null)
 
   // Bảng viết (Composer) là sheet trượt từ đáy
   // → ẩn dock cho gọn, tránh chồng nút.
