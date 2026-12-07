@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Badge from '@/components/ui/Badge'
 import BadgeArt from '@/components/ui/BadgeArt'
 import { getIdToken } from '@/lib/auth'
+import { SkLine } from '@/components/ui/Skeleton'
 import {
   BADGES,
   BADGE_ORDER,
@@ -30,6 +31,7 @@ const GO: Record<BadgeKey, { href: string; label: string }> = {
 /** Trang cá nhân: huy hiệu đã mở (cái đang hiện cạnh tên) + NHIỆM VỤ mở huy hiệu kèm tiến độ. */
 export default function BadgeQuests({ demo }: { demo: boolean }) {
   const [d, setD] = useState<Data | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     if (demo) {
@@ -42,14 +44,38 @@ export default function BadgeQuests({ demo }: { demo: boolean }) {
       const token = await getIdToken()
       const r = await fetch('/api/me/badges', { headers: { Authorization: `Bearer ${token}` } })
       const b = await r.json()
-      if (alive && r.ok) setD({ ...b, stats: readStats(b.stats) })
-    })().catch(() => {})
+      if (!alive) return
+      if (r.ok) setD({ ...b, stats: readStats(b.stats) })
+      else setFailed(true)
+    })().catch(() => alive && setFailed(true))
     return () => {
       alive = false
     }
   }, [demo])
 
-  if (!d) return null
+  // chờ API: giữ chỗ khung huy hiệu (trước đây trả null -> danh sách ước bên dưới bị đẩy xuống khi tải xong)
+  if (failed) return null
+  if (!d)
+    return (
+      <section className="bq" aria-busy="true" aria-label="Đang tải huy hiệu">
+        <div className="bq-head">
+          <h2>Huy hiệu</h2>
+          <SkLine width="60%" />
+        </div>
+        <ul className="bq-list sk-list">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <li key={i} aria-hidden="true">
+              <span className="sk sk-badge" />
+              <div className="bq-main">
+                <SkLine width={i % 2 ? '46%' : '58%'} h={15} />
+                <SkLine width={i % 2 ? '80%' : '68%'} h={11} />
+              </div>
+              <SkLine width="70%" h={11} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
   const shown = bestBadge(d.stats, d.pioneer)
   const quests = BADGE_ORDER.filter((k) => k !== 'mo-loi' || d.pioneer || d.pioneersLeft > 0)
 

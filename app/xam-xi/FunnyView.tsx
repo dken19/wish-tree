@@ -7,6 +7,7 @@ import { formatNo, formatWishTime } from '@/lib/wishMeta'
 import PageShell from '@/components/ui/PageShell'
 import MoreMenu from '@/components/ui/MoreMenu'
 import Icon from '@/components/ui/Icon'
+import { TicketSkeleton } from '@/components/ui/Skeleton'
 
 type Item = {
   id: string
@@ -75,7 +76,7 @@ function Collections() {
     }
   }, [])
   if (error) return <p className="pg-status err">{error}</p>
-  if (!items) return <p className="pg-status">Đang mở hộp xàm xí…</p>
+  if (!items) return <TicketSkeleton count={3} label="Đang mở hộp xàm xí" />
   if (!items.length) return <p className="pg-status">Chưa có bộ nào. Người giữ cây đang sưu tầm thêm.</p>
   return (
     <div className="fc-sets">
@@ -160,7 +161,7 @@ export default function FunnyView() {
       ) : (
         <>
           {error && <p className="pg-status err">{error}</p>}
-          {!error && loading && !data && <p className="pg-status">Đang mở hộp xàm xí…</p>}
+          {!error && loading && !data && <TicketSkeleton count={4} label="Đang mở hộp xàm xí" />}
           {!error && data && data.items.length === 0 && (
             <p className="pg-status">
               Chưa có tờ lẻ nào (các tờ xàm xí đều đã vào bộ, hoặc mọi người đang ước rất nghiêm túc).{' '}
@@ -168,7 +169,7 @@ export default function FunnyView() {
             </p>
           )}
           {data && data.items.length > 0 && (
-            <ol className="wl" style={{ opacity: loading ? 0.6 : 1 }}>
+            <ol className={`wl${loading ? ' is-stale' : ''}`} aria-busy={loading}>
               {data.items.map((w) => (
                 <Ticket key={w.id} w={w} />
               ))}

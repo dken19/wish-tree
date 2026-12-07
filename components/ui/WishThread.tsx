@@ -11,6 +11,7 @@ import { Sticker, StickerBar } from './Sticker'
 import type { StickerKey } from '@/lib/stickers'
 import type { BadgeKey } from '@/lib/forum'
 import Badge from './Badge'
+import { CommentSkeleton } from '@/components/ui/Skeleton'
 
 type Comment = {
   id: string
@@ -55,15 +56,77 @@ function LoginHint({ what }: { what: string }) {
   )
 }
 
+/** Bình luận hiện lúc đầu + mỗi lần bấm "Xem bình luận trước". */
+const FIRST_SHOWN = 5
+const MORE_STEP = 10
+/** Bình luận dài hơn ngần này (hoặc nhiều dòng) -> thu gọn 5 dòng + "Xem thêm". */
+const LONG_CHARS = 280
+const LONG_LINES = 5
+
+/** Giờ ngắn kiểu "vừa xong / 5 phút / 3 giờ / hôm qua / 25/11" (giờ VN), đủ ngày giờ ở title. */
+function ago(ms: number, now: number): string {
+  if (!ms) return ''
+  const s = Math.max(0, (now - ms) / 1000)
+  if (s < 60) return 'vừa xong'
+  if (s < 3600) return `${Math.floor(s / 60)} phút`
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ`
+  if (s < 2 * 86400) return 'hôm qua'
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} ngày`
+  const sameYear = new Date(ms).getFullYear() === new Date(now).getFullYear()
+  return new Date(ms).toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: 'numeric',
+    month: 'numeric',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  })
+}
+
+/** Ảnh đại diện cột trái: ảnh Google / dấu triện người giữ cây / chữ cái đầu tên (luôn đủ cột -> thẳng hàng). */
+function CommentAvatar({ c }: { c: Comment }) {
+  if (c.staff)
+    return (
+      <span className="wt-av wt-seal" aria-hidden="true">
+        <Icon name="tree" size={15} />
+      </span>
+    )
+  if (c.photo)
+    // eslint-disable-next-line @next/next/no-img-element -- ảnh đại diện Google, nhỏ
+    return <img className="wt-av" src={c.photo} alt="" width={30} height={30} referrerPolicy="no-referrer" loading="lazy" />
+  return (
+    <span className="wt-av wt-av-letter" aria-hidden="true">
+      {(c.author.trim()[0] ?? '?').toUpperCase()}
+    </span>
+  )
+}
+
+/** Chữ bình luận; dài thì thu gọn, bấm "Xem thêm" để mở hết. */
+function CommentText({ text }: { text: string }) {
+  const long = text.length > LONG_CHARS || text.split('\n').length > LONG_LINES
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <p className={long && !open ? 'wt-clamp' : undefined}>{text}</p>
+      {long && (
+        <button type="button" className="wt-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? 'Thu gọn' : 'Xem thêm'}
+        </button>
+      )}
+    </>
+  )
+}
+
 /** Nút ⚑ Báo cáo -> chọn lý do -> POST /api/reports (chỉ người đăng nhập). */
 export function ReportButton({
   wishId,
   commentId,
   label = 'Báo cáo',
+  compact = false,
 }: {
   wishId: string
   commentId?: string
   label?: string
+  /** chỉ icon cờ nhỏ, mờ (dưới mỗi bình luận — đỡ rối khi có nhiều) */
+  compact?: boolean
 }) {
   const user = useScene((s) => s.user)
   const [open, setOpen] = useState(false)
@@ -93,9 +156,15 @@ export function ReportButton({
   if (msg && !open) return <span className="wt-note">{msg}</span>
   return (
     <span className="wt-report">
-      <button className="wt-link" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <Icon name="flag" size={16} />
-        {label}
+      <button
+        className={`wt-link${compact ? ' wt-flag' : ''}`}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={compact ? label : undefined}
+        title={compact ? label : undefined}
+      >
+        <Icon name="flag" size={compact ? 14 : 16} />
+        {!compact && label}
       </button>
       {open &&
         (user ? (
@@ -132,6 +201,9 @@ export default function WishThread({
   const [sticker, setSticker] = useState<StickerKey | null>(null)
   const [sending, setSending] = useState(false)
   const [formErr, setFormErr] = useState('')
+  const [shown, setShown] = useState(FIRST_SHOWN)
+  // mốc "bây giờ" cho giờ tương đối ("5 phút"): lấy lúc mount, không đổi giữa các lần render
+  const [now] = useState(() => Date.now())
 
   // Tải bình luận (lại khi đổi tài khoản để cập nhật `mine`). setState chỉ trong callback async.
   useEffect(() => {
@@ -175,6 +247,7 @@ export default function WishThread({
       }
       const next = [...(items ?? []), b.item as Comment]
       setItems(next)
+      setShown((n) => n + 1) // giữ nguyên các bình luận đang thấy + cái vừa gửi
       onCount?.(next.length)
       setText('')
       setSticker(null)
@@ -186,36 +259,46 @@ export default function WishThread({
     }
   }
 
+  // nhiều bình luận: chỉ hiện vài cái MỚI NHẤT (đọc cũ -> mới, ô viết ngay dưới), bấm để mở dần cái cũ hơn
+  const visible = items ? items.slice(-shown) : []
+  const older = items ? items.length - visible.length : 0
+
   return (
     <div className="wish-thread">
       {error && <p className="wt-err">{error}</p>}
-      {!items && !error && <p className="wt-note">Đang tải bình luận…</p>}
+      {!items && !error && <CommentSkeleton count={2} />}
       {items && items.length === 0 && <p className="wt-note">Chưa có bình luận. Gửi lời chúc đầu tiên đi.</p>}
       {items && items.length > 0 && (
-        <ul className="wt-list">
-          {items.map((c) => (
-            <li key={c.id} className={c.staff ? 'wt-staff' : undefined}>
-              <div className="wt-head">
-                {c.staff && (
-                  <span className="wt-seal" aria-hidden="true">
-                    <Icon name="tree" size={13} />
-                  </span>
-                )}
-                {c.photo && (
-                  // eslint-disable-next-line @next/next/no-img-element -- ảnh đại diện Google, nhỏ
-                  <img src={c.photo} alt="" width={20} height={20} referrerPolicy="no-referrer" />
-                )}
-                <b>{c.author}</b>
-                {c.badge && <Badge k={c.badge} />}
-                {c.staff && <span className="wt-badge">Giữ cây</span>}
-                <span className="wt-time">{formatWishTime(c.createdAt)}</span>
-              </div>
-              {c.sticker && <Sticker k={c.sticker} />}
-              {c.text && <p>{c.text}</p>}
-              {!c.mine && <ReportButton wishId={wishId} commentId={c.id} />}
-            </li>
-          ))}
-        </ul>
+        <>
+          {older > 0 && (
+            <button type="button" className="wt-more" onClick={() => setShown((n) => n + MORE_STEP)}>
+              <Icon name="up" size={14} />
+              Xem {Math.min(older, MORE_STEP)} bình luận trước
+              {older > MORE_STEP && <span> · còn {older.toLocaleString('vi-VN')}</span>}
+            </button>
+          )}
+          <ul className="wt-list">
+            {visible.map((c) => (
+              <li key={c.id} className={`wt-c${c.staff ? ' wt-staff' : ''}${c.mine ? ' wt-mine' : ''}`}>
+                <CommentAvatar c={c} />
+                <div className="wt-c-body">
+                  <div className="wt-head">
+                    <b>{c.author}</b>
+                    {c.badge && <Badge k={c.badge} />}
+                    {c.staff && <span className="wt-badge">Giữ cây</span>}
+                    {c.mine && <span className="wt-you">Bạn</span>}
+                    <time className="wt-time" dateTime={new Date(c.createdAt).toISOString()} title={formatWishTime(c.createdAt)}>
+                      {ago(c.createdAt, now)}
+                    </time>
+                    {!c.mine && <ReportButton wishId={wishId} commentId={c.id} compact />}
+                    </div>
+                  {c.sticker && <Sticker k={c.sticker} small />}
+                  {c.text && <CommentText text={c.text} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {user ? (

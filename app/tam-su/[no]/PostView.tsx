@@ -26,6 +26,7 @@ import {
   type ForumReply,
 } from '@/lib/forum'
 import { ForumReport, GoogleButton, PostTicket, authed, topicOf } from '../shared'
+import { CommentSkeleton } from '@/components/ui/Skeleton'
 
 function Avatar({ src }: { src: string | null }) {
   if (!src) return null
@@ -222,7 +223,7 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
           {items ? `${items.length} hồi âm` : `${post.replyCount} hồi âm`}
         </h3>
         {loadErr && <p className="wt-err">{loadErr}</p>}
-        {!items && !loadErr && <p className="wt-note">Đang tải hồi âm…</p>}
+        {!items && !loadErr && <CommentSkeleton count={Math.min(3, Math.max(1, post.replyCount))} className="fr-list" />}
         {items && items.length === 0 && (
           <p className="wt-note fr-empty">Chưa ai hồi âm. Một lời động viên ngắn cũng đủ ấm rồi.</p>
         )}

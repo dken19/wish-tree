@@ -19,6 +19,7 @@ import Sparkles from "@/components/ui/Sparkles";
 import SeDuyenCard from "@/components/ui/SeDuyenCard";
 import Reactions, { useMyReactions } from "@/components/ui/Reactions";
 import type { ReactionCounts } from "@/lib/reactions";
+import { TicketSkeleton } from "@/components/ui/Skeleton";
 
 type Item = {
   image?: WishImage | null;
@@ -335,9 +336,10 @@ export default function WishesView() {
 
       {theme === "yeu" && <SeDuyenCard />}
 
-      {loading && <p className="pg-status">Đang tải điều ước…</p>}
+      {/* lần đầu: khung xương giữ chỗ; đổi trang/lọc: giữ danh sách cũ mờ đi (không sập chiều cao) */}
+      {loading && !data && !error && <TicketSkeleton count={4} actions counter label="Đang tải điều ước" />}
       {error && <p className="pg-status err">{error}</p>}
-      {!loading && !error && data && data.items.length === 0 && (
+      {!error && data && data.items.length === 0 && (
         <div className="pg-status">
           <p>
             {hasFilter
@@ -348,7 +350,7 @@ export default function WishesView() {
         </div>
       )}
 
-      {!loading && !error && data && data.items.length > 0 && (
+      {!error && data && data.items.length > 0 && (
         <>
           <div className="wf-meta">
             <p className="pg-count">
@@ -357,7 +359,7 @@ export default function WishesView() {
             </p>
             {hasFilter && clearAll}
           </div>
-          <ol className="wl">
+          <ol className={`wl${loading ? " is-stale" : ""}`} aria-busy={loading}>
             {data.items.map((w) => {
               const tk = isThemeKey(w.theme) ? w.theme : null;
               const isSeed = w.id.startsWith("seed-");

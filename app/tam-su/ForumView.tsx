@@ -11,6 +11,7 @@ import { FORUM_NAME, FORUM_PATH, TOPICS, TOPIC_KEYS, isForumSort, isTopicKey, lo
 import { GoogleButton, PostTicket, authed } from './shared'
 import Badge from '@/components/ui/Badge'
 import { PIONEER_LIMIT } from '@/lib/forum'
+import { TicketSkeleton } from '@/components/ui/Skeleton'
 
 type Resp = { items: ForumPostSummary[]; page: number; total: number; totalPages: number }
 type Mine = ForumPostSummary & { hidden: boolean }
@@ -46,7 +47,7 @@ function MyPosts() {
       </div>
     )
   if (err) return <p className="pg-status err">{err}</p>
-  if (!items) return <p className="pg-status">Đang tìm bài của bạn…</p>
+  if (!items) return <TicketSkeleton count={3} title label="Đang tìm bài của bạn" />
   if (!items.length)
     return (
       <div className="pg-status">
@@ -147,6 +148,10 @@ export default function ForumView() {
   const page = Math.max(1, Number(sp.get('page')) || 1)
   const [data, setData] = useState<Resp | null>(null)
   const [err, setErr] = useState('')
+  // khoá của lần tải xong gần nhất -> đổi chủ đề/sắp xếp/trang thì danh sách cũ mờ đi tới khi có dữ liệu mới
+  const key = `${topic ?? ''}|${sort}|${page}`
+  const [doneKey, setDoneKey] = useState('')
+  const stale = !!data && doneKey !== key
 
   const go = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(sp.toString())
@@ -163,6 +168,7 @@ export default function ForumView() {
     if (mine) return
     let alive = true
     const qs = new URLSearchParams({ sort, page: String(page), ...(topic ? { topic } : {}) })
+    const qsKey = `${topic ?? ''}|${sort}|${page}`
     fetch(`/api/forum?${qs}`)
       .then(async (r) => ({ ok: r.ok, b: await r.json().catch(() => ({})) }))
       .then(({ ok, b }) => {
@@ -170,6 +176,7 @@ export default function ForumView() {
         if (!ok) return setErr(b.error ?? 'Không tải được bài viết')
         setErr('')
         setData(b)
+        setDoneKey(qsKey)
       })
       .catch(() => alive && setErr('Không tải được bài viết'))
     return () => {
@@ -239,7 +246,7 @@ export default function ForumView() {
           </div>
 
           {err && <p className="pg-status err">{err}</p>}
-          {!data && !err && <p className="pg-status">Đang mở sổ tâm sự…</p>}
+          {!data && !err && <TicketSkeleton count={4} title label="Đang mở sổ tâm sự" />}
           {data && data.items.length === 0 && (
             <div className="pg-status">
               {/* nút viết đã có ở thanh trên + khối CTA -> trạng thái trống chỉ cần 1 câu */}
@@ -247,7 +254,7 @@ export default function ForumView() {
             </div>
           )}
           {data && data.items.length > 0 && (
-            <ol className="wl">
+            <ol className={`wl${stale ? ' is-stale' : ''}`} aria-busy={stale}>
               {data.items.map((p) => (
                 <PostTicket key={p.id} p={p} />
               ))}

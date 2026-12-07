@@ -14,6 +14,7 @@ import { GROVE_LIMITS, GROVE_PATH, groveInviteUrl, type GroveDetail, type GroveP
 import { splitWishTime } from '@/lib/wishMeta'
 import { useScene } from '@/store/useScene'
 import { Avatar, DEMO, LoginCard, api, copyText, demoDetail, useAuthGate } from '../shared'
+import { BlockSkeleton } from '@/components/ui/Skeleton'
 
 // cây 3D thu nhỏ: chỉ tải three/R3F trên client, sau khi trang đã hiện
 const GroveTree3D = dynamic(() => import('@/components/three/GroveTree3D'), {
@@ -100,7 +101,13 @@ export default function GroveView({ id, inviteCode }: { id: string; inviteCode: 
           }
         />
       )}
-      {user && state.kind === 'loading' && <p className="pg-status">Đang tải cây…</p>}
+      {user && state.kind === 'loading' && (
+        // giữ chỗ đúng khung cây 3D + băng tờ ước -> không nhảy khi cây hiện
+        <div aria-busy="true" aria-label="Đang tải cây">
+          <div className="gv-3d gv-3d-wait" aria-hidden />
+          <BlockSkeleton lines={3} h={120} />
+        </div>
+      )}
       {user && state.kind === 'closed' && (
         <div className="gv-closed">
           <Icon name="lock" size={22} />

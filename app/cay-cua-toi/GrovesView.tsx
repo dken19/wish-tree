@@ -9,6 +9,7 @@ import { GROVE_LIMITS, grovePath, type GroveInvite, type GroveSummary } from '@/
 import { formatWishTime } from '@/lib/wishMeta'
 import { DEMO, DEMO_GROVES, DEMO_INVITES, LoginCard, api, useAuthGate } from './shared'
 import UserCode from './UserCode'
+import { CardGridSkeleton } from '@/components/ui/Skeleton'
 
 /** /cay-cua-toi: lời mời đang chờ + mã của mình + các cây mình ở trong + trồng cây mới. */
 export default function GrovesView() {
@@ -179,7 +180,7 @@ export default function GrovesView() {
               </form>
             )}
 
-            {groves === null && !error && <p className="pg-status">Đang tải…</p>}
+            {groves === null && !error && <CardGridSkeleton count={2} />}
             {groves && groves.length === 0 && !creating && (
               <p className="gv-empty">Bạn chưa ở cây nào. Trồng một cây rồi mời cả nhóm vào, hoặc xin bạn bè gửi link mời.</p>
             )}

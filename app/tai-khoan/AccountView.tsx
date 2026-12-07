@@ -16,6 +16,7 @@ import UserCode from '@/app/cay-cua-toi/UserCode'
 import MoreMenu from '@/components/ui/MoreMenu'
 import WishPhoto from '@/components/ui/WishPhoto'
 import { stepsDone, type JourneyStep } from '@/lib/journey'
+import { TicketSkeleton } from '@/components/ui/Skeleton'
 
 type Item = {
   id: string
@@ -267,7 +268,7 @@ export default function AccountView() {
 
       {error && <p className="pg-status err">{error}</p>}
 
-      {user && !items && !error && <p className="pg-status">Đang tải điều ước của bạn…</p>}
+      {user && !items && !error && <TicketSkeleton count={3} label="Đang tải điều ước của bạn" />}
 
       {user && items && items.length === 0 && (
         <div className="pg-status">

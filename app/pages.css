@@ -729,6 +729,139 @@ a.tk-text.tk-open:hover {
   border-radius: 8px;
   background: color-mix(in srgb, var(--pg-act, #b22228) 8%, transparent);
 }
+/* ---- Bình luận dạng bong bóng (WishThread): cột ảnh đại diện cố định + thân bong bóng.
+   Nhiều bình luận vẫn dễ đọc: không kẻ ngang, khoảng cách đều, giờ ngắn, chữ dài thu gọn. ---- */
+.wt-list li.wt-c {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 5px 0;
+  margin: 0;
+  border: none;
+  background: none;
+}
+.wt-list li.wt-c + li.wt-c {
+  border-top: none;
+}
+.wt-av {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-top: 2px;
+}
+.wt-av.wt-seal {
+  border-radius: 7px;
+  transform: rotate(-6deg);
+}
+.wt-av-letter {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pg-ink2, #6e6253);
+  background: color-mix(in srgb, var(--pg-ink, #3a2f2a) 10%, transparent);
+}
+.wt-c-body {
+  min-width: 0;
+  justify-self: start;
+  max-width: 100%;
+  padding: 7px 12px 8px;
+  border-radius: 4px 14px 14px 14px;
+  background: color-mix(in srgb, var(--pg-ink, #3a2f2a) 5%, transparent);
+}
+.wt-c.wt-staff .wt-c-body {
+  background: color-mix(in srgb, var(--pg-act, #b22228) 9%, transparent);
+}
+.wt-c.wt-mine .wt-c-body {
+  background: color-mix(in srgb, var(--pg-stamp, #1d3f8f) 8%, transparent);
+}
+.wt-c .wt-head {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.wt-c .wt-head b {
+  font-size: 14px;
+}
+.wt-c .wt-time {
+  margin-left: 0;
+  font-size: 12px;
+}
+.wt-c .wt-head b + .wt-time::before,
+.wt-c .wt-head .badge + .wt-time::before {
+  content: none;
+}
+.wt-you {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pg-stamp, #1d3f8f);
+}
+.wt-c p {
+  margin: 2px 0 0;
+}
+.wt-c .stk {
+  margin-top: 6px;
+}
+.wt-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
+}
+.wt-toggle,
+.wt-more {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--pg-act, #a2333f);
+  cursor: pointer;
+}
+.wt-toggle {
+  margin-top: 2px;
+  min-height: 28px;
+}
+.wt-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 36px;
+}
+.wt-more span {
+  font-weight: 400;
+  color: var(--pg-muted, #8a7564);
+}
+.wt-toggle:hover,
+.wt-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* cờ báo cáo: nhỏ, mờ, nằm góc bong bóng — không lặp chữ "Báo cáo" dưới mỗi bình luận */
+.wt-c .wt-head .wt-report {
+  margin: -6px -8px -6px auto;
+}
+.wt-c .wt-head .wt-report:has(.wt-reasons),
+.wt-c .wt-head > .wt-note {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+.wt-link.wt-flag {
+  min-height: 28px;
+  min-width: 28px;
+  justify-content: center;
+  padding: 0;
+  opacity: 0.45;
+}
+.wt-link.wt-flag:hover,
+.wt-link.wt-flag:focus-visible,
+.wt-link.wt-flag[aria-expanded="true"] {
+  opacity: 1;
+}
 .wt-staff .wt-head b {
   color: var(--pg-act, #b22228);
 }
@@ -5115,4 +5248,141 @@ button.wj-step:disabled {
 .pg-more-stats b {
   color: var(--pg-ink);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Skeleton (components/ui/Skeleton) ----------
+   Khung xương giữ đúng chỗ của nội dung khi chờ API -> trang không nhảy.
+   Màu lấy từ --pg-ink (tự sang tông tối ban đêm); ánh lướt = background-position (chạy trên compositor
+   nhẹ, không layout). Hiện ra trễ 120ms: API nhanh thì không loé khung xương. */
+.sk {
+  display: block;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--pg-bg, #fff) 55%, transparent) 50%, transparent 100%)
+      0 0 / 200% 100% no-repeat,
+    color-mix(in srgb, var(--pg-ink, #3a2f2a) 10%, transparent);
+  animation: sk-shine 1.4s ease-in-out infinite;
+}
+@keyframes sk-shine {
+  from {
+    background-position: 150% 0, 0 0;
+  }
+  to {
+    background-position: -50% 0, 0 0;
+  }
+}
+.sk-list,
+.sk-block {
+  animation: sk-in 0.25s ease-out 0.12s both;
+}
+@keyframes sk-in {
+  from {
+    opacity: 0;
+  }
+}
+.sk-line {
+  height: 13px;
+  max-width: 100%;
+}
+.sk-text {
+  height: 15px;
+  margin: 6px 0 10px;
+}
+.sk-title {
+  height: 18px;
+  margin: 2px 0 10px;
+}
+.sk-no {
+  width: 52px;
+  height: 22px;
+  margin-bottom: 4px;
+}
+.sk-tk .tk-stub {
+  gap: 7px;
+}
+.sk-tk .tk-body {
+  min-height: 96px;
+}
+.sk-meta {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+}
+.sk-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex: none;
+}
+.sk-card {
+  pointer-events: none;
+}
+.sk-card .gv-card-main {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+.sk-ic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.sk-block {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  margin: 14px 0;
+  border-radius: 12px;
+  border: 1.5px solid var(--pg-line);
+}
+/* đang tải trang khác: giữ danh sách cũ (không sập chiều cao), mờ đi + chặn bấm nhầm */
+.is-stale {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+  .sk-list,
+  .sk-block {
+    animation: none;
+  }
+}
+.sk-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+}
+.bq-list .sk-line + .sk-line {
+  margin-top: 6px;
+}
+.sk-pill {
+  width: 34px;
+  height: 30px;
+  border-radius: 999px;
+}
+.sk-count {
+  width: 72px;
+  height: 11px;
+  margin: 12px 0 13px 2px;
+  animation: sk-shine 1.4s ease-in-out infinite, sk-in 0.25s ease-out 0.12s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-count {
+    animation: none;
+  }
+}
+.sk-bubble {
+  display: grid;
+  gap: 4px;
+}
+.sk-bubble .sk-text {
+  margin: 4px 0 2px;
+}
+.sk.wt-av {
+  border-radius: 50%;
 }
