@@ -1,14 +1,14 @@
 'use client'
-// CÂY CỦA TÔI — cây 3D THU NHỎ (khung ~300px) treo điều ước của nhóm. Dùng lại thân (Tree) + tán lá (Foliage)
-// của cây trang chủ; tờ ước = InstancedMesh màu theo chủ đề, vị trí tất định theo id (anchorFor), lắc ở GPU.
-// Nhẹ cho mobile: không bóng, dpr ≤1.5, KHÔNG chạy khung hình khi canvas ra khỏi màn hình / tab ẩn.
+// CÂY CỦA TÔI — cây 3D THU NHỎ (khung ~300px) treo điều ước của nhóm. Cố ý KHÁC cây trang chủ: cây low-poly
+// tạo bằng code (thân gấp khúc chia 3-4 cành, tán = các khối đa diện mặt phẳng, đứng trên đảo cỏ nhỏ).
+// Dáng cây + tông lá TẤT ĐỊNH theo id nhóm (`seed`) -> mỗi nhóm một cây riêng, mở lại vẫn y nguyên.
+// Tờ ước = InstancedMesh màu chủ đề treo dưới các khối tán, vị trí theo id ước; lắc ở GPU (lib/paperMaterial).
+// Nhẹ cho mobile: 3 draw call cho cây, không bóng, dpr ≤1.5, KHÔNG vẽ khi canvas khuất / tab ẩn.
 // Kéo ngang để xoay (touch-action: pan-y -> vuốt dọc vẫn cuộn trang); bấm tờ -> onPick(id).
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
-import Tree from './Tree'
-import Foliage from './Foliage'
-import { anchorFor, tipFor } from '@/lib/tree'
+import { hashString, mulberry32 } from '@/lib/tree'
 import { THEMES, isThemeKey, type ThemeKey } from '@/lib/themes'
 import { paperGeometry, paperTexture, paperUniforms, swingAttribute, withPaperSwing } from '@/lib/paperMaterial'
 import { windRef } from '@/lib/runtime'
@@ -19,11 +19,166 @@ const PW = 0.3
 const PH = 0.42
 const MAX = 120
 /** tâm khung nhìn (giữa thân và tán) */
-const TARGET = new THREE.Vector3(0, 2.9, 0)
+const TARGET = new THREE.Vector3(0, 2.15, 0)
 
 type W = { id: string; theme: string }
 
-function Papers({ wishes, active, onPick }: { wishes: W[]; active: string | null; onPick?: (id: string) => void }) {
+/** Tông lá: chọn theo seed (xanh non, xanh rêu, xanh lam ngọc, vàng thu nhạt, hồng đào). */
+const LEAF_TONES: [number, number][] = [
+  [0x5f9e4a, 0x9fd06a],
+  [0x3f7a54, 0x7fb98a],
+  [0x3f8a7a, 0x86c9b3],
+  [0x8a9e3a, 0xd2c35a],
+  [0xb8607a, 0xf0a8b8],
+]
+
+type Blob = { c: THREE.Vector3; r: number }
+type Shape = { trunk: THREE.BufferGeometry; crown: THREE.BufferGeometry; blobs: Blob[] }
+
+/** Dựng cây low-poly từ seed: thân + 3-4 cành (ống ít cạnh, flat shading), mỗi cành ôm 1-2 khối tán. */
+function buildTree(seed: string): Shape {
+  const rng = mulberry32(hashString(seed || 'grove'))
+  const tubes: THREE.BufferGeometry[] = []
+  const blobs: Blob[] = []
+  const lean = (rng() - 0.5) * 0.5
+  const fork = new THREE.Vector3(lean, 1.7 + rng() * 0.4, (rng() - 0.5) * 0.3)
+  const trunk = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.1, 0),
+    new THREE.Vector3(lean * 0.2 + (rng() - 0.5) * 0.15, 0.8, 0),
+    fork,
+  ])
+  tubes.push(new THREE.TubeGeometry(trunk, 6, 0.26, 6, false))
+  const n = 3 + Math.floor(rng() * 2)
+  const a0 = rng() * Math.PI * 2
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * Math.PI * 2 + (rng() - 0.5) * 0.6
+    const out = 0.9 + rng() * 0.7
+    const up = 1.0 + rng() * 0.9
+    const end = new THREE.Vector3(fork.x + Math.cos(a) * out, fork.y + up, fork.z + Math.sin(a) * out)
+    const mid = fork.clone().lerp(end, 0.5).add(new THREE.Vector3(0, -0.15, 0))
+    tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([fork, mid, end]), 5, 0.13, 5, false))
+    blobs.push({ c: end.clone().add(new THREE.Vector3(0, 0.35, 0)), r: 0.85 + rng() * 0.35 })
+    if (rng() < 0.6) {
+      const b = end.clone().add(new THREE.Vector3(Math.cos(a + 1.2) * 0.6, 0.6 + rng() * 0.3, Math.sin(a + 1.2) * 0.6))
+      blobs.push({ c: b, r: 0.6 + rng() * 0.25 })
+    }
+  }
+  // khối đỉnh giữa cho tán tròn đầy
+  blobs.push({ c: new THREE.Vector3(fork.x, fork.y + 1.9 + rng() * 0.3, fork.z), r: 1.0 + rng() * 0.3 })
+
+  // tán: icosahedron detail 1, nắn méo nhẹ (low-poly "đá cuội"), tô màu đỉnh theo độ cao (trên sáng, dưới tối)
+  const [dark, light] = LEAF_TONES[Math.floor(rng() * LEAF_TONES.length)]
+  const cDark = new THREE.Color(dark)
+  const cLight = new THREE.Color(light)
+  const parts: THREE.BufferGeometry[] = []
+  let minY = Infinity
+  let maxY = -Infinity
+  blobs.forEach((b) => {
+    minY = Math.min(minY, b.c.y - b.r)
+    maxY = Math.max(maxY, b.c.y + b.r)
+  })
+  const col = new THREE.Color()
+  blobs.forEach((b) => {
+    const g = new THREE.IcosahedronGeometry(b.r, 1).toNonIndexed()
+    const pos = g.attributes.position
+    const colors = new Float32Array(pos.count * 3)
+    const jitter = new Map<string, number>()
+    for (let i = 0; i < pos.count; i++) {
+      const k = `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`
+      if (!jitter.has(k)) jitter.set(k, 0.86 + rng() * 0.24) // cùng đỉnh -> cùng độ méo (không hở mặt)
+      const j = jitter.get(k)!
+      pos.setXYZ(i, pos.getX(i) * j + b.c.x, pos.getY(i) * j * 0.86 + b.c.y, pos.getZ(i) * j + b.c.z)
+    }
+    for (let f = 0; f < pos.count; f += 3) {
+      // mỗi MẶT một màu (flat) theo độ cao trọng tâm + chút lệch -> tán lấp lánh kiểu low-poly
+      const y = (pos.getY(f) + pos.getY(f + 1) + pos.getY(f + 2)) / 3
+      const t = THREE.MathUtils.clamp((y - minY) / (maxY - minY), 0, 1)
+      col.copy(cDark).lerp(cLight, Math.pow(t, 0.8) * 0.9 + rng() * 0.12)
+      for (let v = 0; v < 3; v++) colors.set([col.r, col.g, col.b], (f + v) * 3)
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    g.computeVertexNormals()
+    parts.push(g)
+  })
+  return { trunk: merge(tubes.map((t) => t.toNonIndexed())), crown: merge(parts), blobs }
+}
+
+function merge(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const names = Object.keys(list[0].attributes)
+  const out = new THREE.BufferGeometry()
+  for (const name of names) {
+    const size = list[0].attributes[name].itemSize
+    const total = list.reduce((n, g) => n + g.attributes[name].count, 0)
+    const arr = new Float32Array(total * size)
+    let off = 0
+    for (const g of list) {
+      arr.set(g.attributes[name].array as Float32Array, off)
+      off += g.attributes[name].count * size
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size))
+  }
+  list.forEach((g) => g.dispose())
+  out.computeVertexNormals()
+  return out
+}
+
+/** Chỗ treo tờ ước (tất định theo id): điểm ở NỬA DƯỚI một khối tán -> dây rủ xuống. */
+function hangFor(id: string, blobs: Blob[]) {
+  const r = mulberry32(hashString(id))
+  const b = blobs[Math.floor(r() * blobs.length)]
+  const a = r() * Math.PI * 2
+  const k = 0.55 + r() * 0.35
+  const tip = new THREE.Vector3(b.c.x + Math.cos(a) * b.r * k, b.c.y - b.r * (0.45 + r() * 0.2), b.c.z + Math.sin(a) * b.r * k)
+  const anchor = tip.clone().add(new THREE.Vector3(0, -(0.25 + r() * 0.35), 0))
+  return { tip, anchor }
+}
+
+function GroveTreeMesh({ shape }: { shape: Shape }) {
+  const bark = useMemo(() => new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: 0.95, flatShading: true }), [])
+  const leaves = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true }), [])
+  const crown = useRef<THREE.Mesh>(null)
+  // tán đung đưa rất nhẹ (chỉ xoay 1 mesh, không đụng đỉnh)
+  useFrame((st) => {
+    const m = crown.current
+    if (!m) return
+    const t = st.clock.elapsedTime
+    m.rotation.z = Math.sin(t * 0.8) * 0.012
+    m.rotation.x = Math.cos(t * 0.6) * 0.01
+  })
+  return (
+    <>
+      <mesh geometry={shape.trunk} material={bark} />
+      <mesh ref={crown} geometry={shape.crown} material={leaves} />
+    </>
+  )
+}
+
+/** Đảo cỏ: trụ 9 cạnh mặt phẳng, mặt trên cỏ, thành đất. */
+function Island() {
+  const geo = useMemo(() => {
+    const g = new THREE.CylinderGeometry(2.3, 1.7, 0.55, 9, 1).toNonIndexed()
+    const pos = g.attributes.position
+    const colors = new Float32Array(pos.count * 3)
+    const grass = new THREE.Color(0x6f9a4a)
+    const soil = new THREE.Color(0xa87c55)
+    for (let f = 0; f < pos.count; f += 3) {
+      const top = pos.getY(f) > 0.2 && pos.getY(f + 1) > 0.2 && pos.getY(f + 2) > 0.2
+      const c = top ? grass : soil
+      for (let v = 0; v < 3; v++) colors.set([c.r, c.g, c.b], (f + v) * 3)
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    g.computeVertexNormals()
+    g.translate(0, -0.32, 0)
+    return g
+  }, [])
+  return (
+    <mesh geometry={geo}>
+      <meshStandardMaterial vertexColors roughness={1} flatShading />
+    </mesh>
+  )
+}
+
+function Papers({ wishes, blobs, active, onPick }: { wishes: W[]; blobs: Blob[]; active: string | null; onPick?: (id: string) => void }) {
   const list = wishes.slice(0, MAX)
   const count = list.length
   const paperRef = useRef<THREE.InstancedMesh>(null)
@@ -37,12 +192,12 @@ function Papers({ wishes, active, onPick }: { wishes: W[]; active: string | null
         ? key.split('|').map((_, i) => {
             const w = list[i]
             const theme: ThemeKey = isThemeKey(w.theme) ? w.theme : 'mo'
-            const anchor = anchorFor(w.id, theme)
-            const seed = (anchor[0] * 53 + anchor[2] * 17) % (Math.PI * 2)
+            const { tip, anchor } = hangFor(w.id, blobs)
+            const seed = (anchor.x * 53 + anchor.z * 17) % (Math.PI * 2)
             return {
               id: w.id,
-              anchor: new THREE.Vector3(...anchor),
-              tip: new THREE.Vector3(...tipFor(theme)),
+              anchor,
+              tip,
               yaw: seed,
               phase: Math.abs(seed) * 3,
               speed: 0.8 + (Math.abs(seed) % 0.4),
@@ -52,7 +207,7 @@ function Papers({ wishes, active, onPick }: { wishes: W[]; active: string | null
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` gói đủ id + chủ đề của list
-    [key]
+    [key, blobs]
   )
 
   const swing = useMemo(() => swingAttribute(data), [data])
@@ -176,8 +331,27 @@ function Turntable({ spin, children }: { spin: React.RefObject<{ yaw: number; ve
   return <group ref={ref}>{children}</group>
 }
 
-export default function GroveTree3D({ wishes, active, onPick }: { wishes: W[]; active?: string | null; onPick?: (id: string) => void }) {
+export default function GroveTree3D({
+  seed,
+  wishes,
+  active,
+  onPick,
+}: {
+  /** id nhóm: quyết định dáng + tông lá */
+  seed: string
+  wishes: W[]
+  active?: string | null
+  onPick?: (id: string) => void
+}) {
   const mobile = useIsMobile()
+  const shape = useMemo(() => buildTree(seed), [seed])
+  useEffect(
+    () => () => {
+      shape.trunk.dispose()
+      shape.crown.dispose()
+    },
+    [shape]
+  )
   const wrap = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
   const spin = useRef({ yaw: 0.4, vel: 0, drag: false, focus: null as number | null })
@@ -208,10 +382,10 @@ export default function GroveTree3D({ wishes, active, onPick }: { wishes: W[]; a
     if (!active) return
     const w = wishes.find((x) => x.id === active)
     if (!w) return
-    const a = anchorFor(w.id, isThemeKey(w.theme) ? w.theme : 'mo')
+    const { anchor: a } = hangFor(w.id, shape.blobs)
     // camera ở +z: yaw sao cho điểm (x, z) sau khi xoay nằm ở hướng +z
-    spin.current.focus = Math.atan2(-a[0], a[2])
-  }, [active, wishes])
+    spin.current.focus = Math.atan2(-a.x, a.z)
+  }, [active, wishes, shape])
 
   return (
     <div
@@ -250,31 +424,20 @@ export default function GroveTree3D({ wishes, active, onPick }: { wishes: W[]; a
         frameloop={visible ? 'always' : 'never'}
         dpr={[1, mobile ? 1.5 : 2]}
         gl={{ antialias: !mobile, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'low-power' }}
-        camera={{ fov: 34, near: 0.5, far: 60, position: [0, 7.2, 16] }}
+        camera={{ fov: 34, near: 0.5, far: 60, position: [0, 4.8, 10.5] }}
         onCreated={({ gl, camera }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace
           camera.lookAt(TARGET)
         }}
         style={{ touchAction: 'pan-y' }}
       >
-        <hemisphereLight args={[0xfff4dc, 0x4a5a3a, 1.25]} />
-        <directionalLight position={[5, 9, 7]} intensity={1.9} color={0xfff1d6} />
+        <hemisphereLight args={[0xfff4dc, 0x9a8a68, 1.25]} />
+        <directionalLight position={[5, 9, 7]} intensity={2.1} color={0xfff1d6} />
         <directionalLight position={[-6, 4, -5]} intensity={0.45} color={0xb8d2ff} />
         <Turntable spin={spin}>
-          <Suspense fallback={null}>
-            <Tree />
-            <Foliage />
-          </Suspense>
-          <Papers wishes={wishes} active={active ?? null} onPick={(id) => !dragged.current && onPick?.(id)} />
-          {/* thảm cỏ đặc che bạnh gốc/rễ chìm dưới đất + quầng bóng mềm bên ngoài */}
-          <mesh rotation-x={-Math.PI / 2} position-y={0.05}>
-            <circleGeometry args={[2.7, 48]} />
-            <meshStandardMaterial color={0x4d6b38} roughness={1} />
-          </mesh>
-          <mesh rotation-x={-Math.PI / 2} position-y={0.03}>
-            <ringGeometry args={[2.6, 3.6, 48]} />
-            <meshBasicMaterial color={0x1c3322} transparent opacity={0.22} depthWrite={false} />
-          </mesh>
+          <GroveTreeMesh shape={shape} />
+          <Island />
+          <Papers wishes={wishes} blobs={shape.blobs} active={active ?? null} onPick={(id) => !dragged.current && onPick?.(id)} />
         </Turntable>
       </Canvas>
     </div>

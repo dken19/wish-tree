@@ -4774,6 +4774,7 @@ button.wj-step:disabled {
 }
 .gv-rail {
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -4787,64 +4788,9 @@ button.wj-step:disabled {
   display: none;
 }
 .gv-slide {
-  flex: 0 0 86%;
-  max-width: 380px;
-  box-sizing: border-box;
+  flex: 0 0 88%;
+  max-width: 460px;
   scroll-snap-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 190px;
-  padding: 16px 18px 14px;
-  border-radius: 16px;
-  border-top: 5px solid var(--tk-c, var(--pg-act));
-  background: var(--pg-bg);
-  color: var(--pg-ink);
-  box-shadow: 0 18px 40px -28px rgba(0, 0, 0, 0.5);
-  opacity: 0.72;
-  transform: scale(0.96);
-  transition: opacity 0.25s, transform 0.25s;
-}
-.gv-slide.is-active {
-  opacity: 1;
-  transform: none;
-}
-.gv-slide-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--pg-muted);
-}
-.gv-slide-theme {
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-weight: 700;
-  color: var(--tk-c, var(--pg-ink2));
-  background: color-mix(in srgb, var(--tk-c, #888) 13%, transparent);
-}
-.gv-slide-time {
-  font-variant-numeric: tabular-nums;
-}
-.gv-slide-text {
-  flex: 1;
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-.gv-slide-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.gv-acts {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px 12px;
 }
 .gv-nav {
   position: absolute;
@@ -4876,11 +4822,6 @@ button.wj-step:disabled {
 @media (hover: hover) and (min-width: 640px) {
   .gv-nav {
     display: grid;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gv-slide {
-    transition: none;
   }
 }
 
@@ -4933,32 +4874,8 @@ button.wj-step:disabled {
   font-weight: 600;
   color: var(--pg-ink2);
 }
-.gv-wish-act {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin-top: 10px;
-}
-.gv-heart {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1.5px solid var(--pg-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pg-ink2);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
 .gv-heart.on {
-  border-color: #e0475f;
   color: #c4223a;
-  background: color-mix(in srgb, #e0475f 10%, transparent);
 }
 .gv-ava {
   flex: none;
