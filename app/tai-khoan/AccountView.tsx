@@ -12,6 +12,7 @@ import { getIdToken, signInGoogle, watchAuth, type AuthUser } from '@/lib/auth'
 import { PROGRESS_LABEL, formatNo, splitWishTime, type WishImage, type WishProgress, type WishVisibility } from '@/lib/wishMeta'
 import ProfileCard from './ProfileCard'
 import BadgeQuests from './BadgeQuests'
+import UserCode from '@/app/cay-cua-toi/UserCode'
 import WishPhoto from '@/components/ui/WishPhoto'
 import { stepsDone, type JourneyStep } from '@/lib/journey'
 
@@ -258,6 +259,7 @@ export default function AccountView() {
       )}
 
       {user && <ProfileCard key={user.uid} user={user} demo={DEMO} onChange={setUser} />}
+      {user && <UserCode key={`uc-${user.uid}`} />}
       {user && <BadgeQuests key={`bq-${user.uid}`} demo={DEMO} />}
 
       {error && <p className="pg-status err">{error}</p>}

@@ -14,6 +14,8 @@ Trang chủ là **cây 3D treo điều ước (giấy đỏ)**, có gió + trờ
 
 **Hành trình điều ước** (`lib/journey`, `lib/journeyServer`, `components/ui/WishJourney`, `/api/wishes/[id]/journey`): chủ ước chia ≤7 chặng + tích từng chặng ở trang chi tiết; người khác **Đồng hành** (`wishes/{id}/follows/{uid}` + `followCount`) → thông báo khi qua chặng / Đã đạt; ước đã thành có pháo giấy, tô vàng `stats.achieved` tờ trên cây và lên **Bảng Ước Thành** `/uoc-thanh` (menu dock).
 
+**Cây của tôi** (`/cay-cua-toi`, `lib/grove`, `lib/groveServer`, `/api/groves/*`, `/api/me/code`): cây ước KÍN cho nhóm, mọi thứ cần đăng nhập; điều ước ở `groves/{gid}/wishes` (tách khỏi `wishes` công khai); xem = `uid ∈ memberUids`; vào bằng link mời (`?moi=`), hoặc lời mời qua email / mã người dùng 8 ký tự (`groveInvites`, phải bấm nhận). Menu dock có mục riêng.
+
 **Huy hiệu + nhiệm vụ** (`lib/badges`, `badges/{uid}`): Người Mở Lời cho 50 người đăng bài đầu tiên + 5 huy hiệu nhiệm vụ (đếm bằng `bumpStat`), hiện cạnh tên (chép `badge` lúc ghi) + trang cá nhân `BadgeQuests`.
 
 **Thông báo** trong web: chuông `NotificationBell` (trang chủ + mọi PageShell), server ghi `notifications` qua `lib/notify` khi có hồi âm/ôm/bình luận/cảm xúc; realtime qua doc nhỏ `notifyPing/{uid}` (người đăng nhập nghe bằng Firestore client nạp lười, `lib/notifyPing`), không poll.

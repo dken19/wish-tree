@@ -27,6 +27,9 @@ const VERB: Record<string, string> = {
   'wish-follow': 'đã đồng hành cùng điều ước của bạn',
   'wish-step': 'vừa qua một chặng của điều ước bạn đồng hành',
   'wish-achieved': 'đã đạt được điều ước bạn đồng hành',
+  'grove-invite': 'mời bạn vào cây',
+  'grove-join': 'đã vào cây',
+  'grove-wish': 'vừa treo điều ước trong cây',
 }
 
 async function call(init?: RequestInit) {

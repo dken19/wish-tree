@@ -56,7 +56,8 @@ export async function ensureNumbering(db: Firestore): Promise<void> {
 }
 
 /** admin = email đã xác minh nằm trong ADMIN_EMAILS (server tự quyết, không tin client). */
-export type Viewer = { uid: string; name: string; photo: string | null; admin: boolean }
+/** email: CHỈ khi Google đã xác minh (dùng khớp lời mời Cây của tôi), không thì null. */
+export type Viewer = { uid: string; name: string; photo: string | null; admin: boolean; email: string | null }
 
 /**
  * Đọc `Authorization: Bearer <Firebase ID token>`; null nếu không có / không hợp lệ.
@@ -74,6 +75,7 @@ export async function viewerFromRequest(req: Request, strict = false): Promise<V
       name: String(d.name || 'Người dùng').slice(0, 40),
       photo: typeof d.picture === 'string' ? d.picture : null,
       admin: isAdminEmail(d.email, d.email_verified),
+      email: d.email && d.email_verified ? String(d.email).toLowerCase() : null,
     }
   } catch {
     return null

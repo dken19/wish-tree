@@ -34,6 +34,15 @@ const ITEMS: Item[] = [
     },
   },
   {
+    key: 'groves',
+    icon: 'users',
+    label: 'Cây của tôi',
+    hint: 'Cây ước kín cho lớp, gia đình, hội bạn',
+    run: (router) => {
+      router.push('/cay-cua-toi')
+    },
+  },
+  {
     key: 'forum',
     icon: 'chat',
     label: 'Trải lòng',

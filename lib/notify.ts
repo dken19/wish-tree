@@ -17,6 +17,10 @@ export type NotifType =
   | 'wish-follow'
   | 'wish-step'
   | 'wish-achieved'
+  // Cây của tôi (lib/grove): được mời vào cây / có người vào cây mình / ước mới trong cây
+  | 'grove-invite'
+  | 'grove-join'
+  | 'grove-wish'
 
 export type Notif = {
   uid: string

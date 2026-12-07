@@ -8,7 +8,7 @@ Website một trang: **cây 3D treo những tờ giấy điều ước**, có gi
 
 Luồng người dùng: chạm tờ giấy → đọc điều ước · chạm bàn thư pháp → mở khung viết → gửi → **lọc từ tục + hàng chờ duyệt** → admin duyệt ở `/admin` → điều ước hiện trên cây (lần tải trang sau; ước của chính mình hiện NGAY).
 
-Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Cây · Viết điều ước · Trải lòng · Tất cả ước · Bảng Ước Thành · Điều ước của tôi · Góc xàm xí. Route `/ky-nang` (Kỹ năng sống) vẫn còn nhưng không có lối vào từ menu.
+Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Cây · Viết điều ước · Cây của tôi · Trải lòng · Tất cả ước · Bảng Ước Thành · Điều ước của tôi · Góc xàm xí. Route `/ky-nang` (Kỹ năng sống) vẫn còn nhưng không có lối vào từ menu.
 
 Thiền viện trên đỉnh núi xa (`Monastery`) CHỈ để trang trí. Phòng Rừng Trúc (ôn bài, presence, bàn thờ) ĐÃ GỠ HẲN code 12/2026.
 
@@ -72,6 +72,12 @@ app/
     viet/page.tsx, viet/ComposeView.tsx # viết bài (noindex): tiêu đề/chủ đề/thân + nháp localStorage + ẩn danh + WishLinker (gắn ước: không / chọn ước của tôi / viết ước mới)
     [no]/page.tsx      # ISR 120s, metadata OG, JSON-LD DiscussionForumPosting + BreadcrumbList; + `related` ≤4 bài (`relatedPosts`, cùng chủ đề trước) -> khối "Đọc thêm" cuối PostView
     [no]/PostView.tsx  # bài + khối điều ước kèm theo + Ôm một cái + Chia sẻ + Gỡ bài (chủ) / Báo cáo; hồi âm (#hoi-am) có StickerBar + ẩn danh
+  cay-cua-toi/          # CÂY CỦA TÔI — cây ước KÍN cho nhóm (noindex, robots chặn, cần đăng nhập)
+    page.tsx, GrovesView.tsx # danh sách: Lời mời đang chờ (Vào cây / Từ chối) + Cây bạn đang ở (thẻ) + Trồng cây mới (tên, lời giới thiệu) + <UserCode>
+    [id]/page.tsx      # server: đọc params + ?moi= (mã link mời) -> <GroveView>; metadata KHÔNG chứa tên cây (cây kín)
+    [id]/GroveView.tsx # thành viên: thanh số liệu + tab Điều ước (cây SVG treo tờ, bấm tờ -> cuộn tới vé; ô treo ước + chủ đề; vé có tim "Thương" + Gỡ) / Thành viên · Mời (chép link mời, Gửi qua…, mời bằng email hoặc mã người dùng; danh sách, chủ "Mời ra", thành viên "Rời cây") / Cài đặt (chủ: đổi tên + giới thiệu, Đổi link mời, Xoá cây). Người ngoài có đúng ?moi= -> thẻ "Bạn được mời vào cây" + Vào cây; còn lại -> "cây kín"
+    shared.tsx         # useAuthGate (watchAuth + ready), api() kèm token, LoginCard, copyText, Avatar, GroveTree (SVG: tán nhiều vòng tròn + tờ ước màu chủ đề, vị trí tất định theo id), dữ liệu mẫu DEMO (bản dev không Firebase; id demo-cty = xem thẻ mời)
+    UserCode.tsx       # "Mã của bạn" (8 ký tự XXXX-XXXX, /api/me/code) + Chép mã — cũng hiện ở /tai-khoan
   uoc-thanh/page.tsx   # BẢNG ƯỚC THÀNH (server, ISR 300s + revalidatePath khi chủ đánh dấu Đã đạt / sửa chặng): vé các ước công khai đã "Đã đạt được" (achievedWishes), dấu mộc "Đã thành", số chặng + người đồng hành; CSS .ut-* ở pages.css
   xam-xi/
     page.tsx, FunnyView.tsx # "Góc xàm xí": tab Từng tờ (status 'funny' + lời phê, ?page=) / Bộ sưu tập (?view=bo); KHÔNG hiện tên người viết
@@ -81,6 +87,13 @@ app/
     reports/route.ts   # POST báo cáo điều ước/bình luận — CHỈ người đăng nhập, 1 lần/tài khoản/nội dung, đủ AUTO_HIDE_REPORTS (3) -> tự ẩn
     admin/reports/route.ts # GET báo cáo chưa xử lý (gộp theo nội dung) / PATCH hide|dismiss — checkAdmin
     wishes/[id]/journey/route.ts # HÀNH TRÌNH: GET {steps, followCount, following} · POST {action follow|unfollow} (đăng nhập strict, không phải chủ, transaction follows/{uid} + followCount, lần ĐẦU đồng hành báo chủ ước) · PATCH chủ ước {steps: string[]} (sửa danh sách, giữ dấu tích chặng trùng chữ, lọc từ) | {toggle:{i,done}} (tích chặng -> báo người đồng hành) + revalidateWishPage + /uoc-thanh
+    groves/route.ts    # CÂY CỦA TÔI: GET {groves (memberUids array-contains), invites (pendingInvites)} · POST {name, desc} tạo cây (≤10 cây/người, lọc từ, 5 cây/giờ)
+    groves/[id]/route.ts # GET ?moi= : thành viên -> {grove: GroveDetail}; người ngoài đúng mã -> {preview}; còn lại 404 (không lộ cây có tồn tại) · PATCH chủ {name?, desc?} | {action reset-code|remove uid}, thành viên {action leave} · DELETE chủ (status deleted)
+    groves/[id]/join/route.ts # POST {code}: vào cây bằng link mời (joinGrove transaction, ≤200 người) + báo chủ cây
+    groves/[id]/invites/route.ts # POST {target}: thành viên mời bằng EMAIL (getUserByEmail để báo chuông nếu có tài khoản; KHÔNG gửi thư) hoặc MÃ NGƯỜI DÙNG -> groveInvites id `<gid>__<uid|e_sha>` (mời lại không trùng)
+    groves/invites/[iid]/route.ts # POST {accept}: người được mời (uid hoặc email đã xác minh) nhận -> joinGrove / từ chối
+    groves/[id]/wishes/route.ts # thành viên: POST {text, theme} treo ước (validateWish, 12/giờ, báo thành viên khác 1 thông báo gộp/cây) · PATCH {wid, action heart} · DELETE ?wid= (người viết hoặc chủ cây)
+    me/code/route.ts   # GET {code}: mã người dùng 8 ký tự (ensureUserCode: userCodes/{code} -> uid, profiles/{uid}.code)
     reactions/route.ts # GET ?ids= (≤30): cảm xúc CỦA MÌNH (getAll wishes/{id}/reactions/{uid}) / POST {wishId, kind}: bật/tắt — chỉ người đăng nhập (verify strict), chỉ ước approved, transaction đổi doc + FieldValue.increment `reactions.<kind>`
     admin/users/route.ts # GET ?q=&filter=all|banned&page= (listUsers ≤3000 -> lọc/sort bộ nhớ, 20/trang, count() điều ước mỗi người) · GET ?uid= (điều ước của 1 người) / PATCH {uid, action: ban|unban|hide-wishes} (ban = Auth disabled + revokeRefreshTokens; không khoá admin) — checkAdmin
     me/profile/route.ts # PATCH {name} (2–40 ký tự, lọc từ) -> Auth displayName + chép tên lên điều ước/bình luận cũ · POST (body ảnh) -> sharp: xoay EXIF, cắt vuông 256px, bỏ metadata, WebP q78 -> Storage avatars/{uid}/{ts}.webp (token tải Firebase, xoá file cũ) -> Auth photoURL + ảnh trên bình luận cũ · DELETE -> về ảnh Google. Đường ghi strict, rate-limit theo uid
@@ -199,6 +212,8 @@ lib/
   imageServer.ts       # server-only: toWebp(buf,{max,square,quality}) (sharp: xoay EXIF, bỏ metadata, WebP) + uploadWebp(path) (Storage + token tải Firebase -> URL công khai) + deleteStorageFile — dùng cho ảnh đại diện + ảnh điều ước
   wishOg.tsx           # server-only: renderWishOg(w) vẽ ảnh chia sẻ 1200×630 (dùng chung trang công khai + riêng tư)
   imageResize.ts       # client: shrinkImage(file, {max, square}) thu nhỏ (+ cắt vuông cho ảnh đại diện) ra WebP (Safari cũ: JPEG) trước khi tải lên
+  grove.ts             # client+server: CÂY CỦA TÔI — mô hình Firestore (comment đầu file), GROVE_PATH/grovePath/groveInviteUrl, GROVE_LIMITS, type GroveSummary/Detail/Preview/Member/Wish/Invite, validateGroveName, mã người dùng (CODE_ALPHABET, normalize/isUserCode/formatUserCode), isEmail
+  groveServer.ts       # server-only: groveRef, newInviteCode, isMember (memberUids + status live), summary/preview/detail (members ≤200 + wishes ≤120 + getAll tim của mình), joinGrove (transaction), pendingInvites (toUid + toEmail đã xác minh), inviteIsFor, ensureUserCode, uidFromCode
   journey.ts           # client+server: HÀNH TRÌNH — type JourneyStep {t, done, at}, MAX_STEPS 7, readSteps, validateStepTexts, stepsDone, STEP_IDEAS
   journeyServer.ts     # server-only: notifyFollowers (báo người đồng hành theo lô 50, id thông báo cố định), wishHref, achievedWishes (Bảng Ước Thành: where progress== đơn trường rồi lọc approved + sort bộ nhớ, React cache)
   wishDetail.ts        # server-only: getWishMore(w) (khối Đọc tiếp: liền trước/sau theo createdAt — 'sau' dùng limitToLast trên thứ tự giảm dần, khỏi index tăng — + ước cùng chủ đề gửi gần đó, chỉ index sẵn có) + getWishByKey(shareKey) + revalidatePrivatePage, parseWishNo, getWishByNo (React cache, approved, fallback SEED), revalidateWishPage(no) (gọi ở admin/wishes, reports, admin/reports, funny-collections, me/wishes)
@@ -243,6 +258,13 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 - **Đã đạt được** (`PATCH /api/me/wishes {progress:'achieved'}` từ `/tai-khoan` hoặc trang chi tiết) → báo người đồng hành `wish-achieved` (chỉ khi trước đó chưa achieved) + `revalidatePath('/uoc-thanh')`. Trang chi tiết bắn pháo giấy; cây tô vàng `stats.achieved` tờ.
 - **Bảng Ước Thành** `/uoc-thanh`: ước approved + progress achieved, mới thành trước (≤120). Ước riêng tư không lên bảng.
 - `publicWish` trả `steps` (chỉ ước có uid) + `followCount`; trang chi tiết là ISR nên `WishJourney` gọi GET lấy số mới + `following` của mình.
+
+### Cây của tôi (`lib/grove`, `lib/groveServer`, `/cay-cua-toi`, `/api/groves/*`)
+- Cây ước KÍN cho một nhóm (lớp, gia đình, hội bạn, công ty). MỌI đường cần đăng nhập; ghi dùng `viewerFromRequest(req, true)`. Điều ước của cây nằm ở `groves/{gid}/wishes` — TÁCH HẲN khỏi `wishes` công khai nên không bao giờ lọt ra cây lớn / `/dieu-uoc` / tìm kiếm / sitemap / llms, và không qua hàng chờ duyệt.
+- Quyền xem = `uid ∈ groves.memberUids` (server kiểm mỗi request). Người ngoài chỉ thấy thẻ xem trước (tên, người trồng, số người) khi có đúng mã link mời; sai mã = 404 như cây không tồn tại.
+- Vào cây: (1) **link mời** `/cay-cua-toi/<id>?moi=<inviteCode>` → bấm Vào cây là thành viên ngay; chủ "Đổi link mời" thì link cũ hết hạn. (2) **email / mã người dùng** → `groveInvites` (pending) → người nhận bấm Vào cây ở `/cay-cua-toi` (không ai bị kéo thẳng vào nhóm). Lời mời email khớp bằng email Google ĐÃ XÁC MINH (`Viewer.email`).
+- Chủ cây: đổi tên/giới thiệu, đổi link, mời người ra, gỡ ước bất kỳ, xoá cây (status deleted). Thành viên: treo ước, thả tim, gỡ ước của mình, rời cây.
+- Thông báo: `grove-invite` (người được mời có tài khoản), `grove-join` (báo chủ / người mời), `grove-wish` (báo thành viên khác, id gộp `gwish__<gid>__<uid>` → 1 thông báo/cây/người, ước mới đè lên).
 
 ### Thông báo (chuông)
 `NotificationBell` (cạnh nút tài khoản ở trang chủ + góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (đồng hành điều ước (báo chủ, lần đầu) · điều ước mình đồng hành qua chặng / đạt được (báo người đồng hành, `notifyFollowers` ≤400 người, lô 50) · ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). **Realtime rẻ**: mỗi lần ghi, `lib/notify` còn chạm doc nhỏ `notifyPing/{uid}` `{at}`; chuông (người ĐÃ đăng nhập) nghe ĐÚNG doc đó bằng `onSnapshot` (`lib/notifyPing`, Firestore client nạp lười — người chưa đăng nhập không bao giờ tải) → đổi thì `GET /api/notifications`. Snapshot đầu bỏ qua (bell tự tải khi mở trang / quay lại tab). Không poll định kỳ. `PATCH {id?}` đánh dấu đã đọc. KHÔNG push/email.
@@ -337,6 +359,13 @@ KHÔNG gọi API thời tiết, KHÔNG có nút chuyển. `DataBridge` mỗi ph�
 { type: 'wish'|'comment', wishId, commentId: string|null, uid, reporter, reason, resolved, resolution?, resolvedBy?, createdAt }
 // meta/counters
 { wishNo: number }  // số lớn nhất đã cấp
+
+// CÂY CỦA TÔI (lib/grove) — chỉ Admin SDK
+// groves/{gid} { name, desc, ownerUid, ownerName, inviteCode, memberUids: string[≤200], memberCount, wishCount, status 'live'|'deleted', createdAt, lastWishAt, deletedAt? }
+// groves/{gid}/members/{uid} { name, photo, role 'owner'|'member', joinedAt }
+// groves/{gid}/wishes/{wid} { text, theme, uid, author, photo, hearts, createdAt } · …/hearts/{uid} { at }
+// groveInvites/{gid}__{uid | e_<sha256(email)[:24]>} { groveId, groveName, toUid|null, toEmail|null, fromUid, fromName, status 'pending'|'accepted'|'declined'|'expired', createdAt, answeredAt? }
+// userCodes/{CODE8} { uid, createdAt } · profiles/{uid} { code }
 
 // wishLimits/{u_<uid> | ip_<sha256(ip)>}  (lib/wishLimit, chống spam)
 { times: number[] /*ms, 24h gần nhất*/, shortTimes: number[], recent: string[] /*dấu vân tay bỏ dấu*/, updatedAt }
@@ -450,6 +479,9 @@ Vercel: import `.env.local` khi tạo project.
 - **Icon nhiều màu**: `Icon` chỉ là nét 1 màu (currentColor) cho giao diện; icon cần màu riêng (cảm xúc) vẽ ở `ReactionIcon` với gradient — id gradient phải duy nhất (`useId`) vì cùng icon lặp nhiều lần trên 1 trang.
 
 - **Hành trình KHÔNG cần index mới**: Bảng Ước Thành query `where('progress','==','achieved')` (đơn trường) rồi lọc `status==approved` trong bộ nhớ (≤600 doc đọc mỗi lần dựng ISR); đếm tờ vàng dùng 2 điều kiện `==` (index merging). Lỗi đếm achieved không làm hỏng số tờ trên cây (catch riêng). Khi số ước đã thành > ~600 thì thêm composite (progress, achievedAt) và query thẳng.
+- **Cây của tôi — chi phí đọc**: mở 1 trang cây = 1 doc cây + ≤200 thành viên + ≤120 ước + ≤120 doc tim (getAll) → cây đông người tốn đọc mỗi lần xem. Muốn giảm: phân trang ước, hoặc chép tên/ảnh thành viên vào doc cây. Chỉ mục: `memberUids array-contains`, `ownerUid ==`, `toUid ==`, `toEmail ==`, `orderBy createdAt` trên subcollection — đều đơn trường, KHÔNG cần composite index.
+- **Mời bằng email KHÔNG gửi thư** (chưa có dịch vụ email): lời mời chỉ hiện khi người đó đăng nhập Google bằng đúng email ấy (hoặc chuông nếu email đã có tài khoản). API không cho biết email đã có tài khoản hay chưa (tránh dò email). Muốn gửi thư thật → thêm dịch vụ email (Marketplace) ở `groves/[id]/invites`.
+- **Cây kín không lộ qua metadata**: `/cay-cua-toi/[id]` không đưa tên cây vào `<title>`/OG; robots chặn `/cay-cua-toi`. Đừng thêm generateMetadata đọc tên cây.
 - **Tờ vàng trên cây không phải là ước đã thành cụ thể**: cây không biết tờ nào là ước nào (chỉ có số đếm) → tô vàng `achieved` tờ rải đều theo thứ tự; khi số tờ đổi, vị trí tờ vàng có thể nhảy. Cố ý (giữ nguyên tắc "cây không tải nội dung ước").
 - **Riêng tư = `status:'private'`** (không phải field riêng): nhờ vậy rules client (`status=='approved'`), cây realtime, `/dieu-uoc`, tìm kiếm, sitemap, stats, llms tự loại ước riêng tư, KHÔNG cần migrate dữ liệu. Nơi nào cho đọc/bình luận/thả cảm xúc theo id dùng `isLiveStatus` (approved|private). Admin "Duyệt" ước có `flaggedFrom/status` private thì GIỮ private (admin không công khai hộ chủ). Link riêng chỉ mở khi đúng `status==='private'` → ước chờ duyệt/bị gỡ/bị báo cáo tạm ẩn có key cũng 404. Ẩn danh không chọn được riêng tư (server bỏ qua `visibility` khi không có uid).
 - **Đổi tên/ảnh**: tên + ảnh được CHÉP vào doc lúc gửi (wishes.author, comments.author/photo) → `/api/me/profile` cập nhật lại (≤500 ước + ≤500 bình luận). Bình luận dùng `collectionGroup('comments').where('uid')` → cần field override trong `firestore.indexes.json` (`firebase deploy --only firestore:indexes`); thiếu index chỉ log cảnh báo, bình luận cũ giữ tên cũ. Client PHẢI `refreshAuthUser()` (reload + getIdToken(true)) sau khi đổi, không thì token cũ còn tên cũ ≤1 giờ.
