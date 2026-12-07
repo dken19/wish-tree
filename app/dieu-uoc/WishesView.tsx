@@ -65,6 +65,9 @@ function pageList(current: number, total: number): number[] {
   return out;
 }
 
+/** Số ngày lịch theo giờ Việt Nam (UTC+7, không đổi giờ mùa hè). */
+const vnDay = (ms: number) => Math.floor((ms + 7 * 3600_000) / 86_400_000);
+
 export default function WishesView() {
   const router = useRouter();
   const params = useSearchParams();
@@ -358,8 +361,8 @@ export default function WishesView() {
             {data.items.map((w) => {
               const tk = isThemeKey(w.theme) ? w.theme : null;
               const isSeed = w.id.startsWith("seed-");
-              const fresh =
-                w.createdAt > 0 && now - w.createdAt < 24 * 3600_000;
+              // "Hôm nay" = cùng NGÀY lịch giờ VN (trước là "trong 24 giờ" -> ước 22:56 hôm qua vẫn ghi Hôm nay)
+              const fresh = w.createdAt > 0 && vnDay(w.createdAt) === vnDay(now);
               const [day, time] = splitWishTime(w.createdAt);
               // giao diện chủ nhân chọn -> vé nhận màu skin (cuống = nền skin, thân = màu giấy); chưa chọn -> vàng mặc định
               const skin = w.verified && isWishSkin(w.skin) ? w.skin : null;

@@ -1,7 +1,7 @@
 // Server-only: đọc 1 điều ước ĐÃ ĐĂNG theo số #N cho trang chi tiết /dieu-uoc/[no] + ảnh chia sẻ OG.
 import 'server-only'
 import { cache } from 'react'
-import { Timestamp, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
+import { Timestamp, type QuerySnapshot, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
 import { revalidatePath } from 'next/cache'
 import { getAdminDb, isAdminConfigured } from './firebase.admin'
 import { SEED_WISHES } from './wishes'
@@ -124,21 +124,29 @@ export const getWishMore = cache(async (w: PublicWish): Promise<WishMore> => {
     const at = Timestamp.fromMillis(w.createdAt)
     const pick = (docs: QueryDocumentSnapshot[]) =>
       docs.filter((d) => d.id !== w.id).map((d) => lite(publicWish(d))).filter((x): x is WishLite => !!x)
-    const [olderSnap, newerSnap, nearSnap] = await Promise.all([
-      col.where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(2).get(),
-      // limitToLast trên thứ tự giảm dần = những tờ NGAY SAU mốc này (khỏi cần index tăng dần)
-      col.where('createdAt', '>', at).orderBy('createdAt', 'desc').limitToLast(2).get(),
-      col.where('theme', '==', w.theme).where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(6).get(),
+    // mỗi truy vấn tự bắt lỗi: 1 cái hỏng (vd thiếu index) không được làm mất cả khối "Đọc tiếp"
+    // (đã xảy ra trên prod: cả khối biến mất vì Promise.all hỏng theo 1 truy vấn)
+    const safe = (name: string, q: Promise<QuerySnapshot>) =>
+      q.then((s) => s.docs).catch((e) => {
+        console.error(`[getWishMore] ${name}`, e)
+        return [] as QueryDocumentSnapshot[]
+      })
+    const [olderDocs, newerDocs, nearDocs] = await Promise.all([
+      safe('older', col.where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(2).get()),
+      // limitToLast trên thứ tự giảm dần = những tờ NGAY SAU mốc này. SDK đảo thành thứ tự TĂNG dần khi gửi
+      // -> cần index (status ASC, createdAt ASC) trong firestore.indexes.json
+      safe('newer', col.where('createdAt', '>', at).orderBy('createdAt', 'desc').limitToLast(2).get()),
+      safe('related', col.where('theme', '==', w.theme).where('createdAt', '<', at).orderBy('createdAt', 'desc').limit(6).get()),
     ])
-    const older = pick(olderSnap.docs)[0] ?? null
-    const newerList = pick(newerSnap.docs)
+    const older = pick(olderDocs)[0] ?? null
+    const newerList = pick(newerDocs)
     const newer = newerList[newerList.length - 1] ?? null
     const skip = new Set([w.no, older?.no, newer?.no])
-    let related = pick(nearSnap.docs).filter((x) => !skip.has(x.no))
+    let related = pick(nearDocs).filter((x) => !skip.has(x.no))
     if (related.length < 4) {
       // ước đầu tiên của chủ đề: lấy thêm các tờ mới nhất cùng chủ đề
-      const fill = await col.where('theme', '==', w.theme).orderBy('createdAt', 'desc').limit(8).get()
-      for (const x of pick(fill.docs)) if (!skip.has(x.no) && !related.some((r) => r.no === x.no)) related.push(x)
+      const fill = await safe('fill', col.where('theme', '==', w.theme).orderBy('createdAt', 'desc').limit(8).get())
+      for (const x of pick(fill)) if (!skip.has(x.no) && !related.some((r) => r.no === x.no)) related.push(x)
     }
     related = related.slice(0, 4)
     return { older, newer, related }
