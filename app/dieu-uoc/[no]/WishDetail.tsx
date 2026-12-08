@@ -11,31 +11,36 @@ import WishFrame from '@/components/ui/WishFrame'
 import WishJourney from '@/components/ui/WishJourney'
 import { DEFAULT_FRAME, WISH_FRAMES, WISH_FRAME_KEYS, isWishFrame, type WishFrameKey } from '@/lib/wishFrames'
 import WishThread, { ReportButton } from '@/components/ui/WishThread'
+import ShareMenu from '@/components/ui/ShareMenu'
 import Reactions, { useMyReactions } from '@/components/ui/Reactions'
 import { useScene } from '@/store/useScene'
 import { getIdToken } from '@/lib/auth'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { THEMES, isThemeKey } from '@/lib/themes'
 import { PROGRESS_LABEL, formatNo, formatWishTime, privateWishPath, type WishProgress, type WishVisibility } from '@/lib/wishMeta'
-import {
-  DEFAULT_SKIN,
-  PLAIN_SKIN,
-  WISH_SKINS,
-  WISH_SKIN_KEYS,
-  isWishSkin,
-  skinVars,
-  type WishSkinKey,
-} from '@/lib/wishSkins'
+import { DEFAULT_SKIN, PLAIN_SKIN, WISH_SKINS, WISH_SKIN_KEYS, isWishSkin, skinVars, type WishSkinKey } from '@/lib/wishSkins'
 import type { PublicWish } from '@/lib/wishServer'
 import type { WishLite, WishMore } from '@/lib/wishDetail'
 
 // Bản dev chưa có Firebase: ai cũng "xem thử" đổi giao diện của tờ mẫu có tên (chỉ trong bộ nhớ).
 const DEMO = !isFirebaseConfigured && process.env.NODE_ENV !== 'production'
 
-type Own = { progress: WishProgress; skin: WishSkinKey | null; visibility: WishVisibility }
+type Own = {
+  progress: WishProgress
+  skin: WishSkinKey | null
+  visibility: WishVisibility
+}
 
 /** `privateKey`: đang xem qua link bí mật của ước RIÊNG TƯ (/dieu-uoc/rieng/<key>). */
-export default function WishDetail({ wish, privateKey, more }: { wish: PublicWish; privateKey?: string; more?: WishMore }) {
+export default function WishDetail({
+  wish,
+  privateKey,
+  more,
+}: {
+  wish: PublicWish
+  privateKey?: string
+  more?: WishMore
+}) {
   const router = useRouter()
   const isPrivate = !!privateKey
   const user = useScene((s) => s.user)
@@ -44,31 +49,34 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
   const isSeed = wish.id.startsWith('seed-')
 
   // chủ nhân điều ước? (server xác nhận qua /api/me/wishes?id=) -> hiện bảng chỉnh
-  const [own, setOwn] = useState<Own | null>(DEMO && verified ? { progress: wish.achieved ? 'achieved' : 'trying', skin: null, visibility: isPrivate ? 'private' : 'public' } : null)
+  const [own, setOwn] = useState<Own | null>(
+    DEMO && verified
+      ? {
+          progress: wish.achieved ? 'achieved' : 'trying',
+          skin: null,
+          visibility: isPrivate ? 'private' : 'public',
+        }
+      : null,
+  )
   const [skin, setSkin] = useState<WishSkinKey>(isWishSkin(wish.skin) ? wish.skin : DEFAULT_SKIN)
   const [frame, setFrame] = useState<WishFrameKey>(isWishFrame(wish.frame) ? wish.frame : DEFAULT_FRAME)
   const [achieved, setAchieved] = useState(wish.achieved)
   // pháo giấy: nổ 1 lần khi mở trang ước đã thành, nổ lại khi chủ vừa đánh dấu "Đã đạt được"
   const [burst, setBurst] = useState(wish.achieved ? 1 : 0)
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [canShare, setCanShare] = useState(false)
   const [comments, setComments] = useState(wish.commentCount)
-  const [threadOpen, setThreadOpen] = useState(true)
   const [myRx, setMyRx] = useMyReactions([wish.id])
-
-  useEffect(() => {
-    // navigator.share chỉ có ở client (chủ yếu mobile) -> quyết định sau khi mount
-    const id = requestAnimationFrame(() => setCanShare(typeof navigator !== 'undefined' && !!navigator.share))
-    return () => cancelAnimationFrame(id)
-  }, [])
 
   useEffect(() => {
     if (DEMO || !user || !verified || isSeed) return
     let alive = true
     getIdToken()
       .then((token) =>
-        token ? fetch(`/api/me/wishes?id=${encodeURIComponent(wish.id)}`, { headers: { Authorization: `Bearer ${token}` } }) : null
+        token
+          ? fetch(`/api/me/wishes?id=${encodeURIComponent(wish.id)}`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+          : null,
       )
       .then((r) => (r && r.ok ? r.json() : null))
       .then((j) => {
@@ -81,7 +89,7 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
                 skin: isWishSkin(it.skin) ? it.skin : null,
                 visibility: it.visibility === 'private' ? 'private' : 'public',
               }
-            : null
+            : null,
         )
       })
       .catch(() => {})
@@ -98,7 +106,10 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
       const token = await getIdToken()
       const r = await fetch('/api/me/wishes', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ id: wish.id, ...patch }),
       })
       if (!r.ok) {
@@ -106,7 +117,9 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
         showToast(b?.error ?? 'Chưa lưu được, thử lại nhé')
         return null
       }
-      return ((await r.json().catch(() => ({}))) ?? {}) as { privateUrl?: string | null }
+      return ((await r.json().catch(() => ({}))) ?? {}) as {
+        privateUrl?: string | null
+      }
     } catch {
       showToast('Chưa lưu được, thử lại nhé')
       return null
@@ -156,36 +169,16 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
 
   const sharePath = privateKey ? privateWishPath(privateKey) : `/dieu-uoc/${wish.no}`
   const shareUrl = () => `${window.location.origin}${sharePath}`
-  const copy = async () => {
-    const url = shareUrl()
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      // trình duyệt cũ / không cấp quyền: chép bằng ô ẩn
-      const ta = document.createElement('textarea')
-      ta.value = url
-      ta.setAttribute('readonly', '')
-      ta.style.position = 'fixed'
-      ta.style.opacity = '0'
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      ta.remove()
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2200)
-  }
-  const nativeShare = () =>
-    navigator
-      .share({ title: `Điều ước ${formatNo(wish.no)} · Cây Ước Nguyện`, text: `“${wish.text}”`, url: shareUrl() })
-      .catch(() => {})
 
   const theme = isThemeKey(wish.theme) ? THEMES[wish.theme] : null
   const look = verified ? WISH_SKINS[skin] : PLAIN_SKIN
-  const fbHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://cayuocnguyen.io.vn${sharePath}`)}`
 
   return (
-    <div className={`pg wd${verified ? ' wd-fancy' : ' wd-plain'}`} style={skinVars(look) as React.CSSProperties} data-skin={verified ? skin : 'plain'}>
+    <div
+      className={`pg wd${verified ? ' wd-fancy' : ' wd-plain'}`}
+      style={skinVars(look) as React.CSSProperties}
+      data-skin={verified ? skin : 'plain'}
+    >
       <AuthBridge />
       {verified ? <div className="wd-bg" aria-hidden /> : <PageSky theme={wish.theme} />}
 
@@ -201,193 +194,193 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
           </Link>
         </nav>
 
-        <article className={`wd-paper${verified ? ' is-verified' : ''}`}>
-          {verified && <WishFrame frame={frame} />}
-          <span className="wd-string" aria-hidden />
-          {verified && <Sparkles key={skin} />}
-          <header className="wd-head">
-            <span className="wd-no">{formatNo(wish.no)}</span>
-            {theme && (
-              <span className="wd-tag" style={{ background: theme.color }}>
-                {theme.label}
-              </span>
-            )}
-            <span className="wd-seal" aria-hidden>
-              Ước
-            </span>
-          </header>
-          {isPrivate && (
-            <span className="wd-private">
-              <Icon name="lock" size={14} />
-              Riêng tư · chỉ ai có link mới xem được
-            </span>
-          )}
-          {wish.image && <WishPhoto image={wish.image} variant="detail" />}
-          <p className="wd-text">“{wish.text}”</p>
-          <footer className="wd-foot">
-            <span className={verified && wish.author ? 'wd-author spk-name' : 'wd-author'}>
-              {wish.author || 'Ẩn danh'}
-            </span>
-            {wish.createdAt > 0 && (
-              <time dateTime={new Date(wish.createdAt).toISOString()}>{formatWishTime(wish.createdAt)}</time>
-            )}
-          </footer>
-          {burst > 0 && achieved && <Confetti key={burst} />}
-          {achieved && (
-            <span className="wd-done">
-              <Icon name="check" size={16} />
-              Đã đạt được
-            </span>
-          )}
-        </article>
+        <div className="wd-layout">
+          <div className="wd-main">
+            <article className={`wd-paper${verified ? ' is-verified' : ''}`}>
+              {verified && <WishFrame frame={frame} />}
+              <span className="wd-string" aria-hidden />
+              {verified && <Sparkles key={skin} />}
+              <header className="wd-head">
+                <span className="wd-no">{formatNo(wish.no)}</span>
+                {theme && (
+                  <span className="wd-tag" style={{ background: theme.color }}>
+                    {theme.label}
+                  </span>
+                )}
+                <span className="wd-seal" aria-hidden>
+                  Ước
+                </span>
+              </header>
+              {isPrivate && (
+                <span className="wd-private">
+                  <Icon name="lock" size={14} />
+                  Riêng tư · chỉ ai có link mới xem được
+                </span>
+              )}
+              {wish.image && <WishPhoto image={wish.image} variant="detail" />}
+              <p className="wd-text">“{wish.text}”</p>
+              <footer className="wd-foot">
+                <span className={verified && wish.author ? 'wd-author spk-name' : 'wd-author'}>{wish.author || 'Ẩn danh'}</span>
+                {wish.createdAt > 0 && <time dateTime={new Date(wish.createdAt).toISOString()}>{formatWishTime(wish.createdAt)}</time>}
+              </footer>
+              {burst > 0 && achieved && <Confetti key={burst} />}
+              {achieved && (
+                <span className="wd-done">
+                  <Icon name="check" size={16} />
+                  Đã đạt được
+                </span>
+              )}
+            </article>
 
-        <div className="wd-rx">
-          <Reactions
-            wishId={wish.id}
-            counts={wish.reactions}
-            mine={myRx[wish.id]}
-            onMine={(m) => setMyRx((x) => ({ ...x, [wish.id]: m }))}
-          />
+            {/* MỘT tấm chung dưới tờ ước: cảm xúc + chia sẻ -> bình luận -> câu chuyện / hành trình / bảng chủ nhân
+            (các phần chỉ ngăn bằng đường kẻ mảnh, không tách thành nhiều card rời) */}
+            <section className="wd-sheet" aria-label="Cảm xúc, bình luận và chia sẻ">
+              <div className="wd-bar">
+                <div className="wd-bar-rx">
+                  <Reactions
+                    wishId={wish.id}
+                    counts={wish.reactions}
+                    mine={myRx[wish.id]}
+                    onMine={(m) => setMyRx((x) => ({ ...x, [wish.id]: m }))}
+                  />
+                </div>
+                <ShareMenu
+                  url={shareUrl}
+                  fbUrl={`https://cayuocnguyen.io.vn${sharePath}`}
+                  title={`Điều ước ${formatNo(wish.no)} · Cây Ước Nguyện`}
+                  text={`“${wish.text}”`}
+                >
+                  {/* hành động phụ gom vào cùng menu, không thành nút riêng */}
+                  <ReportButton wishId={wish.id} label="Báo cáo điều ước" />
+                </ShareMenu>
+              </div>
+
+              {!isSeed && (
+                <div className="wd-part wd-comments" id="binh-luan">
+                  <div className="wd-comments-head">
+                    <h2>{comments > 0 ? `${comments} bình luận` : 'Bình luận'}</h2>
+                  </div>
+                  <WishThread wishId={wish.id} onCount={setComments} />
+                </div>
+              )}
+
+              {verified && (
+                <WishJourney
+                  wishId={wish.id}
+                  steps={wish.steps ?? []}
+                  followCount={wish.followCount ?? 0}
+                  isOwner={isOwner}
+                  achieved={achieved}
+                  disabled={isSeed && !DEMO}
+                  onAchieve={() => pickProgress('achieved')}
+                />
+              )}
+
+              {isOwner && (
+                // tuỳ chỉnh của chủ nhân: gập lại (ít dùng), mở khi cần — không chiếm chỗ người đọc
+                <details className="wd-part wd-panel">
+                  <summary>
+                    <Icon name="pen" size={16} />
+                    Tuỳ chỉnh trang điều ước của bạn
+                    {DEMO && <small> · xem thử, không lưu</small>}
+                  </summary>
+                  <div className="wd-row">
+                    <span className="wd-label">Giao diện</span>
+                    <div className="wd-swatches" role="radiogroup" aria-label="Giao diện trang">
+                      {WISH_SKIN_KEYS.map((k) => (
+                        <button
+                          key={k}
+                          role="radio"
+                          aria-checked={k === skin}
+                          className="wd-swatch"
+                          disabled={busy}
+                          onClick={() => pickSkin(k)}
+                          title={WISH_SKINS[k].label}
+                        >
+                          <i style={{ background: WISH_SKINS[k].bg }} />
+                          <span>{WISH_SKINS[k].label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="wd-row">
+                    <span className="wd-label">Khung</span>
+                    <div className="wd-swatches" role="radiogroup" aria-label="Khung tờ ước">
+                      {WISH_FRAME_KEYS.map((k) => (
+                        <button
+                          key={k}
+                          role="radio"
+                          aria-checked={k === frame}
+                          className="wd-swatch wd-frame-opt"
+                          disabled={busy}
+                          onClick={() => pickFrame(k)}
+                          title={WISH_FRAMES[k].hint}
+                        >
+                          <i className="wd-frame-mini" aria-hidden>
+                            <WishFrame frame={k} />
+                          </i>
+                          <span>{WISH_FRAMES[k].label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="wd-row">
+                    <span className="wd-label">Hiển thị</span>
+                    <div className="acc-progress" role="group" aria-label="Chế độ hiển thị">
+                      {(['public', 'private'] as WishVisibility[]).map((k) => (
+                        <button
+                          key={k}
+                          className={`acc-seg s-${k}`}
+                          aria-pressed={own?.visibility === k}
+                          disabled={busy}
+                          onClick={() => pickVisibility(k)}
+                        >
+                          <Icon name={k === 'private' ? 'lock' : 'globe'} size={15} />
+                          {k === 'private' ? 'Riêng tư' : 'Công khai'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="wd-row">
+                    <span className="wd-label">Tiến độ</span>
+                    <div className="acc-progress" role="group" aria-label="Tiến độ điều ước">
+                      {(['trying', 'achieved'] as WishProgress[]).map((k) => (
+                        <button
+                          key={k}
+                          className={`acc-seg s-${k}`}
+                          aria-pressed={(k === 'achieved') === achieved}
+                          disabled={busy}
+                          onClick={() => pickProgress(k)}
+                        >
+                          <Icon name={k === 'achieved' ? 'check' : 'hourglass'} size={15} />
+                          {PROGRESS_LABEL[k]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="wd-note">
+                    {own?.visibility === 'private'
+                      ? 'Riêng tư: không treo trên cây, không hiện ở danh sách hay tìm kiếm. Chỉ ai có link trên mới mở được.'
+                      : 'Giao diện, khung và dấu “Đã đạt được” hiện cho mọi người mở link, kể cả ảnh xem trước khi gửi qua Zalo, Messenger.'}{' '}
+                    <Link href="/tai-khoan">Tất cả điều ước của tôi</Link>
+                  </p>
+                </details>
+              )}
+
+              {!verified && (
+                <p className="wd-cta">
+                  Điều ước của người đăng nhập có trang lấp lánh và tự chọn được giao diện. <Link href="/">Ra cây viết một điều ước</Link>
+                </p>
+              )}
+            </section>
+          </div>
+
+          {more && (
+            <aside className="wd-aside">
+              <ReadMore more={more} />
+            </aside>
+          )}
         </div>
-
-        <div className="wd-share" role="group" aria-label="Chia sẻ điều ước">
-          <button className="wd-btn primary" onClick={copy} aria-live="polite">
-            <Icon name={copied ? 'check' : 'link'} size={17} />
-            {copied ? 'Đã chép link' : 'Sao chép link'}
-          </button>
-          {canShare && (
-            <button className="wd-btn" onClick={nativeShare}>
-              <Icon name="share" size={17} />
-              Chia sẻ
-            </button>
-          )}
-          <a className="wd-btn" href={fbHref} target="_blank" rel="noopener noreferrer">
-            <Icon name="ext" size={16} />
-            Facebook
-          </a>
-        </div>
-
-        {verified && (
-          <WishJourney
-            wishId={wish.id}
-            steps={wish.steps ?? []}
-            followCount={wish.followCount ?? 0}
-            isOwner={isOwner}
-            achieved={achieved}
-            disabled={isSeed && !DEMO}
-            onAchieve={() => pickProgress('achieved')}
-          />
-        )}
-
-        {isOwner && (
-          <section className="wd-panel" aria-label="Chỉnh trang điều ước của bạn">
-            <h2>
-              Trang điều ước của bạn{DEMO && <small> · xem thử, không lưu</small>}
-            </h2>
-            <div className="wd-row">
-              <span className="wd-label">Giao diện</span>
-              <div className="wd-swatches" role="radiogroup" aria-label="Giao diện trang">
-                {WISH_SKIN_KEYS.map((k) => (
-                  <button
-                    key={k}
-                    role="radio"
-                    aria-checked={k === skin}
-                    className="wd-swatch"
-                    disabled={busy}
-                    onClick={() => pickSkin(k)}
-                    title={WISH_SKINS[k].label}
-                  >
-                    <i style={{ background: WISH_SKINS[k].bg }} />
-                    <span>{WISH_SKINS[k].label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="wd-row">
-              <span className="wd-label">Khung</span>
-              <div className="wd-swatches" role="radiogroup" aria-label="Khung tờ ước">
-                {WISH_FRAME_KEYS.map((k) => (
-                  <button
-                    key={k}
-                    role="radio"
-                    aria-checked={k === frame}
-                    className="wd-swatch wd-frame-opt"
-                    disabled={busy}
-                    onClick={() => pickFrame(k)}
-                    title={WISH_FRAMES[k].hint}
-                  >
-                    <i className="wd-frame-mini" aria-hidden>
-                      <WishFrame frame={k} />
-                    </i>
-                    <span>{WISH_FRAMES[k].label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="wd-row">
-              <span className="wd-label">Hiển thị</span>
-              <div className="acc-progress" role="group" aria-label="Chế độ hiển thị">
-                {(['public', 'private'] as WishVisibility[]).map((k) => (
-                  <button
-                    key={k}
-                    className={`acc-seg s-${k}`}
-                    aria-pressed={own?.visibility === k}
-                    disabled={busy}
-                    onClick={() => pickVisibility(k)}
-                  >
-                    <Icon name={k === 'private' ? 'lock' : 'globe'} size={15} />
-                    {k === 'private' ? 'Riêng tư' : 'Công khai'}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="wd-row">
-              <span className="wd-label">Tiến độ</span>
-              <div className="acc-progress" role="group" aria-label="Tiến độ điều ước">
-                {(['trying', 'achieved'] as WishProgress[]).map((k) => (
-                  <button
-                    key={k}
-                    className={`acc-seg s-${k}`}
-                    aria-pressed={(k === 'achieved') === achieved}
-                    disabled={busy}
-                    onClick={() => pickProgress(k)}
-                  >
-                    <Icon name={k === 'achieved' ? 'check' : 'hourglass'} size={15} />
-                    {PROGRESS_LABEL[k]}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className="wd-note">
-              {own?.visibility === 'private'
-                ? 'Riêng tư: không treo trên cây, không hiện ở danh sách hay tìm kiếm. Chỉ ai có link trên mới mở được.'
-                : 'Giao diện, khung và dấu “Đã đạt được” hiện cho mọi người mở link, kể cả ảnh xem trước khi gửi qua Zalo, Messenger.'}{' '}
-              <Link href="/tai-khoan">Tất cả điều ước của tôi</Link>
-            </p>
-          </section>
-        )}
-
-        {!verified && (
-          <p className="wd-cta">
-            Điều ước của người đăng nhập có trang lấp lánh và tự chọn được giao diện.{' '}
-            <Link href="/">Ra cây viết một điều ước</Link>
-          </p>
-        )}
-
-        {!isSeed && (
-          <section className="wd-comments">
-            <div className="wd-comments-head">
-              <button className="pg-act" onClick={() => setThreadOpen((v) => !v)} aria-expanded={threadOpen}>
-                <Icon name="comment" size={16} />
-                {comments > 0 ? `${comments} bình luận` : 'Bình luận'}
-              </button>
-              <ReportButton wishId={wish.id} />
-            </div>
-            {threadOpen && <WishThread wishId={wish.id} onCount={setComments} />}
-          </section>
-        )}
-
-        {more && <ReadMore more={more} />}
       </div>
     </div>
   )
@@ -397,7 +390,13 @@ export default function WishDetail({ wish, privateKey, more }: { wish: PublicWis
 const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.21
   const r = 120 + ((i * 37) % 90)
-  return { x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r * 0.8 - 40), rot: (i * 67) % 360, d: (i % 4) * 0.04, gold: i % 3 === 0 }
+  return {
+    x: Math.round(Math.cos(a) * r),
+    y: Math.round(Math.sin(a) * r * 0.8 - 40),
+    rot: (i * 67) % 360,
+    d: (i % 4) * 0.04,
+    gold: i % 3 === 0,
+  }
 })
 function Confetti() {
   return (
@@ -406,7 +405,14 @@ function Confetti() {
         <i
           key={i}
           className={c.gold ? 'gold' : undefined}
-          style={{ '--cx': `${c.x}px`, '--cy': `${c.y}px`, '--cr': `${c.rot}deg`, animationDelay: `${c.d}s` } as React.CSSProperties}
+          style={
+            {
+              '--cx': `${c.x}px`,
+              '--cy': `${c.y}px`,
+              '--cr': `${c.rot}deg`,
+              animationDelay: `${c.d}s`,
+            } as React.CSSProperties
+          }
         />
       ))}
     </span>
@@ -423,7 +429,11 @@ function ReadMore({ more }: { more: WishMore }) {
         <span className="wm-step-k">
           {dir === 'prev' ? <Icon name="back" size={14} /> : null}
           {dir === 'prev' ? 'Ước trước' : 'Ước sau'} {formatNo(w.no)}
-          {dir === 'next' ? <span className="wm-flip"><Icon name="back" size={14} /></span> : null}
+          {dir === 'next' ? (
+            <span className="wm-flip">
+              <Icon name="back" size={14} />
+            </span>
+          ) : null}
         </span>
         <span className="wm-step-t">{w.text}</span>
       </Link>
@@ -432,7 +442,9 @@ function ReadMore({ more }: { more: WishMore }) {
     )
   return (
     <section className="wm" aria-labelledby="wm-h">
-      <h2 id="wm-h" className="wm-h">Đọc tiếp</h2>
+      <h2 id="wm-h" className="wm-h">
+        Đọc tiếp
+      </h2>
       {(older || newer) && (
         <nav className="wm-steps" aria-label="Điều ước kế bên">
           {step(older, 'prev')}

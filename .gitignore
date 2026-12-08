@@ -41,7 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 # Local Claude Code settings (per-machine, not for repo)
-.claude/
+.claude/*
+!.claude/skills/
 
 # Playwright MCP artifacts
 .playwright-mcp/

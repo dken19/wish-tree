@@ -5386,3 +5386,346 @@ button.wj-step:disabled {
 .sk.wt-av {
   border-radius: 50%;
 }
+
+/* ===== Trang chi tiết ước: MỘT tấm liền dưới tờ ước + desktop 2 cột (Đọc tiếp bên phải) =====
+   Thứ tự trong tấm: [cảm xúc | Chia sẻ ▾] → câu chuyện → bình luận → hành trình → tuỳ chỉnh (gập).
+   Các phần ngăn bằng đường kẻ mảnh, không phải card rời. */
+.wd-layout {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.wd-main {
+  min-width: 0;
+}
+.wd-sheet {
+  margin: 30px 0 0;
+  padding: 6px 20px 4px;
+  border-radius: 16px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  box-shadow: 0 18px 40px -26px rgba(0, 0, 0, 0.5);
+}
+.wd-sheet > * + * {
+  border-top: 1px solid var(--pg-line);
+}
+/* hàng hành động: cảm xúc trái, Chia sẻ phải */
+.wd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding: 12px 0;
+}
+.wd-bar-rx .rx-btn {
+  min-height: 38px;
+}
+.wd-part {
+  padding: 16px 0;
+}
+.wd-sheet > .wd-comments,
+.wd-sheet > .wd-panel {
+  max-width: none;
+  margin: 0;
+  padding: 16px 0 18px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.wd-comments-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.wd-sheet .wish-thread {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: none;
+}
+/* câu chuyện + hành trình: phần phẳng trong tấm (bỏ nền/bóng/viền riêng của chúng) */
+.wd-sheet > .wd-story {
+  max-width: none;
+  margin: 0;
+  padding: 14px 0;
+  border-radius: 0;
+  border-left: 0;
+  background: none;
+  box-shadow: none;
+}
+.wd-sheet > .wd-story:hover {
+  transform: none;
+  box-shadow: none;
+}
+.wd-sheet > .wd-story:hover .wd-story-t {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wd-sheet > .wj {
+  max-width: none;
+  margin: 0;
+  padding: 16px 0 18px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* tuỳ chỉnh của chủ nhân: gập */
+.wd-sheet > .wd-panel {
+  padding: 0;
+}
+.wd-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+.wd-panel > summary::-webkit-details-marker {
+  display: none;
+}
+.wd-panel > summary::after {
+  content: "";
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border: solid var(--pg-muted);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.2s;
+}
+.wd-panel[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.wd-panel > summary small {
+  font-weight: 400;
+  color: var(--pg-muted);
+}
+.wd-panel[open] {
+  padding-bottom: 18px;
+}
+.wd-panel > summary:focus-visible {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.wd-sheet + .wd-cta {
+  margin-top: 14px;
+}
+/* desktop: Đọc tiếp thành cột phải, dính khi cuộn */
+.wd-aside .wm {
+  max-width: none;
+  margin: 30px 0 40px;
+}
+@media (min-width: 1040px) {
+  .wd-top,
+  .wd-layout {
+    max-width: 960px;
+  }
+  .wd-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 580px) 340px;
+    justify-content: center;
+    align-items: start;
+    gap: 36px;
+  }
+  .wd-layout .wd-paper {
+    max-width: none;
+  }
+  .wd-aside {
+    position: sticky;
+    top: 24px;
+    margin-top: 54px;
+  }
+  .wd-aside .wm {
+    margin: 0 0 40px;
+  }
+  .wd-aside .wm-steps {
+    grid-template-columns: 1fr;
+  }
+  .wd-aside .wm-step.next {
+    text-align: left;
+  }
+  .wd-aside .wm-step.next .wm-step-k {
+    justify-content: flex-start;
+  }
+}
+
+/* ===== ShareMenu: một nút Chia sẻ -> bảng chọn cách ===== */
+.shm {
+  position: relative;
+}
+.shm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--pg-line);
+  background: transparent;
+  color: var(--pg-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.shm-btn:hover,
+.shm-btn[aria-expanded="true"] {
+  border-color: var(--pg-ink);
+}
+.shm-btn:focus-visible {
+  outline: 2px solid var(--pg-focus);
+  outline-offset: 2px;
+}
+.shm-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--pg-bg);
+  color: var(--pg-ink);
+  box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--pg-line);
+  animation: shm-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top right;
+}
+@keyframes shm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.shm-item,
+.shm-extra .wt-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--pg-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pg a.shm-item {
+  color: var(--pg-ink);
+}
+.shm-item:hover,
+.shm-item:focus-visible,
+.shm-extra .wt-link:hover,
+.shm-extra .wt-link:focus-visible {
+  background: color-mix(in srgb, var(--pg-ink) 7%, transparent);
+  text-decoration: none;
+  outline: none;
+}
+.shm-extra {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--pg-line);
+}
+.shm-extra .wt-report {
+  display: grid;
+}
+.shm-extra .wt-link {
+  color: var(--pg-ink2);
+}
+.shm-extra .wt-reasons {
+  padding: 6px 4px 4px;
+}
+.shm-extra .wt-note,
+.shm-extra .wt-login {
+  display: block;
+  padding: 8px 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shm-pop {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .wd-sheet {
+    padding: 4px 16px 2px;
+  }
+}
+/* mobile: cảm xúc + Chia sẻ (chỉ icon) cùng một hàng; menu mở từ mép phải */
+@media (max-width: 480px) {
+  .wd-bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .wd-bar-rx .rx {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .wd-bar-rx .rx-btn {
+    min-height: 38px;
+    padding: 0 9px 0 7px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .shm-btn {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .shm-btn span {
+    display: none;
+  }
+}
+/* thẻ "Đọc tiếp": nền tô + viền đủ 4 cạnh theo màu chủ đề (bỏ vạch màu một bên) */
+.wd .wm a.wm-card {
+  border: 1px solid color-mix(in srgb, var(--wm-c) 26%, transparent);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.wd .wm a.wm-card:hover {
+  border-color: color-mix(in srgb, var(--wm-c) 55%, transparent);
+}
+@media (max-width: 480px) {
+  .wd-bar-rx {
+    flex: 1;
+    min-width: 0;
+  }
+  .wd-bar-rx .rx-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+}
+/* màn hẹp (<380px): 3 cảm xúc chiếm cả hàng, Chia sẻ (có chữ) xuống hàng dưới, menu mở từ mép trái */
+@media (max-width: 379px) {
+  .wd-bar {
+    flex-wrap: wrap;
+  }
+  .wd-bar-rx {
+    flex-basis: 100%;
+  }
+  .shm-btn {
+    width: auto;
+    padding: 0 14px 0 12px;
+  }
+  .shm-btn span {
+    display: inline;
+  }
+  .wd-bar .shm-pop {
+    right: auto;
+    left: 0;
+  }
+}
