@@ -277,11 +277,11 @@ export default function ComposeView() {
   async function submit() {
     const title = cleanTitle(d.title)
     const body = cleanBody(d.body)
-    const v = validatePost(title, body)
+    const v = validatePost(title, body, { skipWords: true })
     if (!v.ok) return setErr(v.reason)
     if (d.wishMode === 'pick' && !d.wishId) return setErr('Chọn một điều ước để gắn, hoặc bấm "Không gắn"')
     if (d.wishMode === 'new') {
-      const wv = validateWish(d.wishText.trim())
+      const wv = validateWish(d.wishText.trim(), { skipWords: true })
       if (!wv.ok) return setErr(wv.reason)
     }
     // khoá đồng bộ (ref) — state `busy` chỉ có hiệu lực sau lần render kế, chạm nhanh 2 lần vẫn lọt

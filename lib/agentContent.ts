@@ -65,7 +65,7 @@ const FEATURES = `## Tính năng
 - **Dải "Vừa treo"** ở đáy trang chủ: lần lượt hiện các điều ước mới nhất, bấm vào để đọc trang của điều ước đó.
 - **Thả cảm xúc** cho điều ước: tim (thương), cỏ bốn lá (chúc may mắn), ngôi sao (tin là sẽ thành) — cần đăng nhập Google.
 - **Bình luận động viên & báo cáo** dưới mỗi điều ước (cần đăng nhập). Đủ 3 báo cáo thì tự ẩn chờ xem lại.
-- **Gốc Cây Tâm Sự** (${u('/tam-su')}): diễn đàn bài dài (đến 6000 ký tự) theo chủ đề Tâm sự, Tình yêu, Gia đình, Học tập, Công việc, Bạn bè, Chuyện vặt; đăng tên hoặc ẩn danh; gắn kèm 1 điều ước (chọn ước đã treo hoặc viết mới); in đậm/nghiêng/tô sáng/trích dẫn; kèm tối đa 3 ảnh (xem dạng slide); hồi âm có **nhãn dán** (Ôm cái nào, Cố lên nha…) và biểu cảm; nút "Ôm một cái". Cần đăng nhập Google để viết/hồi âm; ai cũng đọc được.
+- **Gốc Cây Tâm Sự** (${u('/tam-su')}): diễn đàn bài dài (đến 15000 ký tự) theo chủ đề Tâm sự, Tình yêu, Gia đình, Học tập, Công việc, Bạn bè, Chuyện vặt; đăng tên hoặc ẩn danh; gắn kèm 1 điều ước (chọn ước đã treo hoặc viết mới); in đậm/nghiêng/tô sáng/trích dẫn; kèm tối đa 3 ảnh (xem dạng slide); hồi âm có **nhãn dán** (Ôm cái nào, Cố lên nha…) và biểu cảm; nút "Ôm một cái". Cần đăng nhập Google để viết/hồi âm; ai cũng đọc được.
 - **Huy hiệu**: 50 người đầu tiên viết bài ở Trải lòng nhận huy hiệu "Người Mở Lời"; thêm huy hiệu Tri Kỷ, Người Kể Chuyện, Người Gửi Lời Chúc, Trao Yêu Thương, Người Gieo Ước mở bằng nhiệm vụ. Huy hiệu hiện cạnh tên và trên trang cá nhân.
 - **Thông báo** (chuông, người đăng nhập): biết khi có người hồi âm, ôm bài, bình luận, thả cảm xúc hay đồng hành điều ước của mình, và khi điều ước mình đồng hành qua chặng / thành sự thật.
 - **Kỹ năng sống** (${u('/ky-nang')}): ${SKILL_CATEGORIES.map((c) => c.label.toLowerCase()).join(', ')}.
@@ -148,6 +148,7 @@ export async function latestWishes(n: number): Promise<PublicWish[]> {
       reactions: {},
       steps: [],
       followCount: 0,
+      storyNo: null,
     }))
   try {
     const snap = await getAdminDb()!
@@ -209,12 +210,13 @@ const liteLine = (w: WishLite) =>
 /** Mục "Đọc tiếp" trong Markdown trang điều ước (giống khối cuối trang HTML). */
 async function wishMoreMd(w: PublicWish): Promise<string> {
   const { older, newer, related } = await getWishMore(w)
+  const storyMd = w.storyNo ? `\n\n## Câu chuyện phía sau điều ước này\n\n[Đọc bài Trải lòng](${u(postPath(w.storyNo))})` : ''
   const lines = [
     older && `- Ước trước: ${liteLine(older).slice(2)}`,
     newer && `- Ước sau: ${liteLine(newer).slice(2)}`,
     ...related.map(liteLine),
   ].filter(Boolean)
-  return lines.length ? `\n\n## Đọc tiếp\n\n${lines.join('\n')}` : ''
+  return storyMd + (lines.length ? `\n\n## Đọc tiếp\n\n${lines.join('\n')}` : '')
 }
 
 /** Mục "Đọc thêm" trong Markdown bài Trải lòng. */

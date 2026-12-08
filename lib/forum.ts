@@ -1,5 +1,5 @@
 // "Gốc Cây Tâm Sự" (/tam-su): diễn đàn bài dài để tâm sự. Client + server dùng chung.
-import { containsProfanity, type ValidationResult } from './profanity'
+import { containsProfanity, type ValidateOpts, type ValidationResult } from './profanity'
 import type { StickerKey } from './stickers'
 
 export const FORUM_NAME = 'Gốc Cây Tâm Sự'
@@ -22,7 +22,7 @@ export const isTopicKey = (v: unknown): v is TopicKey => typeof v === 'string' &
 export const TITLE_MIN = 6
 export const TITLE_MAX = 120
 export const BODY_MIN = 30
-export const BODY_MAX = 6000
+export const BODY_MAX = 15000
 export const REPLY_MAX = 1500
 export const PAGE_SIZE = 15
 
@@ -37,20 +37,20 @@ const clean = (s: string) => s.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n'
 export const cleanTitle = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim()
 export const cleanBody = (s: unknown) => clean(String(s ?? ''))
 
-export function validatePost(title: string, body: string): ValidationResult {
+export function validatePost(title: string, body: string, opts: ValidateOpts = {}): ValidationResult {
   if (title.length < TITLE_MIN) return { ok: false, reason: `Tiêu đề cần ít nhất ${TITLE_MIN} ký tự` }
   if (title.length > TITLE_MAX) return { ok: false, reason: `Tiêu đề tối đa ${TITLE_MAX} ký tự` }
   if (body.length < BODY_MIN) return { ok: false, reason: `Kể thêm chút nữa nhé (ít nhất ${BODY_MIN} ký tự)` }
   if (body.length > BODY_MAX) return { ok: false, reason: `Bài tối đa ${BODY_MAX} ký tự` }
-  if (containsProfanity(title) || containsProfanity(body))
+  if (!opts.skipWords && (containsProfanity(title) || containsProfanity(body)))
     return { ok: false, reason: 'Bài có từ ngữ chưa phù hợp, bạn sửa lại giúp nhé' }
   return { ok: true }
 }
 
-export function validateReply(text: string): ValidationResult {
+export function validateReply(text: string, opts: ValidateOpts = {}): ValidationResult {
   if (text.length < 2) return { ok: false, reason: 'Viết thêm chút nữa nhé' }
   if (text.length > REPLY_MAX) return { ok: false, reason: `Tối đa ${REPLY_MAX} ký tự` }
-  if (containsProfanity(text)) return { ok: false, reason: 'Có từ ngữ chưa phù hợp, bạn sửa lại giúp nhé' }
+  if (!opts.skipWords && containsProfanity(text)) return { ok: false, reason: 'Có từ ngữ chưa phù hợp, bạn sửa lại giúp nhé' }
   return { ok: true }
 }
 

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import PageShell from '@/components/ui/PageShell'
 import MoreMenu from '@/components/ui/MoreMenu'
 import Icon from '@/components/ui/Icon'
+import ThemeMark from '@/components/ui/ThemeMark'
 import { achievedWishes } from '@/lib/journeyServer'
 import { stepsDone } from '@/lib/journey'
 import { THEMES, isThemeKey } from '@/lib/themes'
@@ -84,7 +85,7 @@ export default async function UocThanhPage() {
                     {w.no ? <Link href={`/dieu-uoc/${w.no}`}>{w.text}</Link> : w.text}
                   </p>
                   <div className="tk-meta">
-                    <span className="tk-theme">{tk ? THEMES[tk].label : w.theme}</span>
+                    <ThemeMark theme={w.theme} />
                     <span>{w.author || 'Ẩn danh'}</span>
                     {steps.length > 0 && (
                       <span className="ut-meta">

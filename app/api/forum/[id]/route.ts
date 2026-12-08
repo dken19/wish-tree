@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { postDelta, writeStats } from '@/lib/siteStatsServer'
 import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { viewerFromRequest } from '@/lib/wishServer'
-import { postsCol, revalidatePost } from '@/lib/forumServer'
+import { postsCol, revalidatePost, syncWishStory } from '@/lib/forumServer'
 import { deleteStorageFile } from '@/lib/imageServer'
 
 export const runtime = 'nodejs'
@@ -32,6 +32,7 @@ export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }
   // người viết gỡ bài -> xoá luôn ảnh (admin ẩn bài thì GIỮ ảnh để còn hiện lại)
   const imgs = d.get('images')
   if (Array.isArray(imgs)) await Promise.all(imgs.map((x) => (typeof x?.path === 'string' ? deleteStorageFile(x.path) : null)))
-  revalidatePost(d.get('no'))
+  await syncWishStory(db, d.get('wishId'))
+  revalidatePost(d.get('no'), d.get('wishNo'))
   return NextResponse.json({ ok: true })
 }

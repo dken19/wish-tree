@@ -15,6 +15,7 @@ import AuthBridge from "@/components/AuthBridge";
 import { ReportButton } from "@/components/ui/WishThread";
 import PageShell from "@/components/ui/PageShell";
 import Icon from "@/components/ui/Icon";
+import ThemeMark from '@/components/ui/ThemeMark'
 import Sparkles from "@/components/ui/Sparkles";
 import SeDuyenCard from "@/components/ui/SeDuyenCard";
 import Reactions, { useMyReactions } from "@/components/ui/Reactions";
@@ -35,6 +36,8 @@ type Item = {
   verified?: boolean;
   achieved?: boolean;
   reactions?: ReactionCounts;
+  /** bài Trải lòng gắn ước này -> nhãn "Câu chuyện" */
+  storyNo?: number | null;
 };
 
 type Filters = {
@@ -421,15 +424,7 @@ export default function WishesView() {
                       <p className="tk-text">{w.text}</p>
                     )}
                     <div className="tk-meta">
-                      <span className="tk-theme">
-                        <i
-                          className="pg-dot"
-                          style={{
-                            background: tk ? THEMES[tk].color : undefined,
-                          }}
-                        />
-                        {tk ? THEMES[tk].label : w.theme}
-                      </span>
+                      <ThemeMark theme={w.theme} />
                       <span
                         className={
                           w.verified && w.author ? "spk-name" : undefined
@@ -437,6 +432,16 @@ export default function WishesView() {
                       >
                         {w.author || "Ẩn danh"}
                       </span>
+                      {w.storyNo ? (
+                        <Link
+                          className="wish-story"
+                          href={`/tam-su/${w.storyNo}`}
+                          title="Đọc câu chuyện phía sau điều ước này"
+                        >
+                          <Icon name="book" size={13} />
+                          Câu chuyện
+                        </Link>
+                      ) : null}
                     </div>
                     <div className="tk-rx">
                       <Reactions

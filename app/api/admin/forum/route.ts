@@ -5,7 +5,7 @@ import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { checkAdmin } from '@/lib/adminAuth'
 import { millis } from '@/lib/wishServer'
 import { excerpt } from '@/lib/forum'
-import { postsCol, revalidatePost } from '@/lib/forumServer'
+import { postsCol, revalidatePost, syncWishStory } from '@/lib/forumServer'
 
 export const runtime = 'nodejs'
 
@@ -131,6 +131,7 @@ export async function PATCH(req: Request) {
     .filter((d) => (d.get('replyId') ?? null) === replyId && !d.get('resolved'))
     .forEach((d) => batch.update(d.ref, { resolved: true, resolvedBy: auth.email ?? 'secret' }))
   await batch.commit()
-  revalidatePost(p.get('no'))
+  if (!replyId) await syncWishStory(db, p.get('wishId'))
+  revalidatePost(p.get('no'), p.get('wishNo'))
   return NextResponse.json({ ok: true })
 }

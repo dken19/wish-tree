@@ -14,7 +14,7 @@ import {
   isTopicKey,
   validatePost,
 } from '@/lib/forum'
-import { livePosts, pinFirst, postsCol, revalidatePost, summarize } from '@/lib/forumServer'
+import { livePosts, pinFirst, postsCol, revalidatePost, summarize, syncWishStory } from '@/lib/forumServer'
 import { badgeRef } from '@/lib/badgeServer'
 import { getAdminBucket } from '@/lib/firebase.admin'
 import { MAX_UPLOAD, deleteStorageFile, toWebp, uploadWebp, type WebpResult } from '@/lib/imageServer'
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
   const title = cleanTitle(b.title)
   const body = cleanBody(b.body)
   if (!isTopicKey(b.topic)) return deny(400, 'Chọn chủ đề cho bài nhé')
-  const v = validatePost(title, body)
+  const v = validatePost(title, body, { skipWords: viewer.admin })
   if (!v.ok) return deny(400, v.reason)
   const anon = b.anon === true && !viewer.admin
 
@@ -209,6 +209,7 @@ export async function POST(req: Request) {
     await Promise.all(images.map((x) => deleteStorageFile(x.path)))
     throw e
   }
-  revalidatePost(no)
+  if (wishLink) await syncWishStory(db, wishLink.wishId)
+  revalidatePost(no, wishLink?.wishNo)
   return NextResponse.json({ ok: true, id: ref.id, no, awarded })
 }

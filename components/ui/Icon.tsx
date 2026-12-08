@@ -1,5 +1,11 @@
 // Icon nét (stroke) inline SVG — thay emoji làm icon (trang chủ + trang nội dung). Màu theo currentColor.
 const PATHS = {
+  // chủ đề điều ước (components/ui/ThemeMark)
+  heart: 'M12 20s-7.2-4.5-9.3-8.8A5 5 0 0 1 12 6.1a5 5 0 0 1 9.3 5.1C19.2 15.5 12 20 12 20z',
+  home: 'M3 11l9-7 9 7M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5',
+  star: 'M12 3.2l2.7 5.5 6 .9-4.4 4.2 1.1 6L12 17l-5.4 2.8 1.1-6-4.4-4.2 6-.9z',
+  health: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
+  chart: 'M4 20h16M7 16v-4M12 16V7M17 16v-6',
   back: 'M15 18l-6-6 6-6',
   more: 'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2zM19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z',
   chev: 'm6 9 6 6 6-6',

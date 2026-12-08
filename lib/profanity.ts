@@ -100,8 +100,10 @@ export const MIN_WISH_LEN = 30
 export const MIN_WISH_WORDS = 6
 
 export type ValidationResult = { ok: true } | { ok: false; reason: string }
+/** `skipWords`: bỏ qua lọc từ — server đặt cho ADMIN (viewer.admin); client đặt luôn vì chỉ server biết ai là admin. */
+export type ValidateOpts = { skipWords?: boolean }
 
-export function validateWish(text: string): ValidationResult {
+export function validateWish(text: string, opts: ValidateOpts = {}): ValidationResult {
   const t = text.trim()
   if (t.length < MIN_WISH_LEN)
     return { ok: false, reason: `Điều ước cần ít nhất ${MIN_WISH_LEN} ký tự — kể rõ hơn điều mình mong nhé.` }
@@ -112,7 +114,7 @@ export function validateWish(text: string): ValidationResult {
     return { ok: false, reason: `Điều ước cần ít nhất ${MIN_WISH_WORDS} chữ — kể rõ hơn điều mình mong nhé.` }
   if (looksLikeGibberish(t))
     return { ok: false, reason: 'Điều ước có vẻ chưa thành câu, viết lại giúp cây nhé.' }
-  if (containsProfanity(t))
+  if (!opts.skipWords && containsProfanity(t))
     return { ok: false, reason: 'Điều ước chứa từ ngữ chưa phù hợp.' }
   return { ok: true }
 }
@@ -140,12 +142,12 @@ function looksLikeGibberish(t: string): boolean {
 
 export const MAX_COMMENT_LEN = 300
 
-export function validateComment(text: string): ValidationResult {
+export function validateComment(text: string, opts: ValidateOpts = {}): ValidationResult {
   const t = text.trim()
   if (t.length < 1) return { ok: false, reason: 'Bình luận đang trống' }
   if (t.length > MAX_COMMENT_LEN)
     return { ok: false, reason: `Tối đa ${MAX_COMMENT_LEN} ký tự` }
-  if (containsProfanity(t))
+  if (!opts.skipWords && containsProfanity(t))
     return { ok: false, reason: 'Bình luận chứa từ ngữ chưa phù hợp.' }
   return { ok: true }
 }

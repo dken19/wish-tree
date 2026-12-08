@@ -3,7 +3,8 @@ import { statFields, wishDelta } from '@/lib/siteStatsServer'
 import { bumpStat } from '@/lib/badgeServer'
 import { FieldValue } from 'firebase-admin/firestore'
 import { getAdminDb, getAdminAuth, isAdminConfigured } from '@/lib/firebase.admin'
-import { reviewWord, validateWish } from '@/lib/profanity'
+import { containsProfanity, reviewWord, validateWish } from '@/lib/profanity'
+import { isAdminEmail } from '@/lib/adminAuth'
 import { isThemeKey } from '@/lib/themes'
 import { ipFromHeaders, rateLimit } from '@/lib/ratelimit'
 import { counterRef, ensureNumbering, findPublicWish, newShareKey, onePublicMessage } from '@/lib/wishServer'
@@ -47,7 +48,8 @@ export async function POST(req: Request) {
   if (!isThemeKey(theme))
     return NextResponse.json({ error: 'Chủ đề không hợp lệ' }, { status: 400 })
 
-  const v = validateWish(text)
+  // lọc từ để sau khi biết người gửi (admin viết thì không chặn từ)
+  const v = validateWish(text, { skipWords: true })
   if (!v.ok) return NextResponse.json({ error: v.reason }, { status: 400 })
 
   const ip = ipFromHeaders(req.headers)
@@ -68,6 +70,7 @@ export async function POST(req: Request) {
   // Người đăng nhập (Google/Facebook): xác minh ID token -> đăng NGAY (approved).
   // Token sai/hết hạn/không có -> giữ hành vi cũ: vào hàng chờ duyệt (pending).
   let uid: string | null = null
+  let admin = false
   let authorName = author
   const bearer = req.headers.get('authorization')
   const token = bearer?.startsWith('Bearer ') ? bearer.slice(7) : null
@@ -76,6 +79,7 @@ export async function POST(req: Request) {
       // checkRevoked=true: tài khoản bị admin khoá (disabled) / thu hồi phiên -> ném lỗi
       const decoded = await getAdminAuth()!.verifyIdToken(token, true)
       uid = decoded.uid
+      admin = isAdminEmail(decoded.email, decoded.email_verified)
       if (decoded.name) authorName = String(decoded.name).slice(0, 40)
     } catch (e) {
       const code = (e as { code?: string })?.code
@@ -86,8 +90,11 @@ export async function POST(req: Request) {
   }
   // Riêng tư chỉ dành cho người đăng nhập (ẩn danh không có chủ để giữ link) -> không lên cây, chỉ mở qua link bí mật.
   const isPrivate = !!uid && body.visibility === 'private'
+  // admin (ADMIN_EMAILS) viết thì không lọc từ, không giữ chờ duyệt
+  if (!admin && containsProfanity(text))
+    return NextResponse.json({ error: 'Điều ước chứa từ ngữ chưa phù hợp.' }, { status: 400 })
   // có từ nhạy cảm (chết, ghét, tai nạn…) -> giữ lại hàng chờ duyệt tay thay vì tự đăng lên cây
-  const heldWord = uid && !isPrivate ? reviewWord(text) : null
+  const heldWord = uid && !isPrivate && !admin ? reviewWord(text) : null
   const held = heldWord !== null
   const status = uid ? (isPrivate ? 'private' : held ? 'pending' : 'approved') : 'pending'
   // 1 người chỉ treo 1 điều ước CÔNG KHAI trên cây tại một thời điểm (riêng tư thì không giới hạn)

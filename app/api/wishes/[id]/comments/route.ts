@@ -60,7 +60,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   // nhãn dán (lib/stickers): chỉ nhận key hợp lệ; có nhãn dán thì chữ được phép trống
   const sticker = isStickerKey(body.sticker) ? body.sticker : null
   if (!(sticker && !text)) {
-    const v = validateComment(text)
+    const v = validateComment(text, { skipWords: viewer.admin })
     if (!v.ok) return deny(400, v.reason)
   }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import AuthBridge from '@/components/AuthBridge'
 import { PageSky } from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
+import ThemeMark from '@/components/ui/ThemeMark'
 import Sparkles from '@/components/ui/Sparkles'
 import WishPhoto from '@/components/ui/WishPhoto'
 import WishFrame from '@/components/ui/WishFrame'
@@ -170,7 +171,6 @@ export default function WishDetail({
   const sharePath = privateKey ? privateWishPath(privateKey) : `/dieu-uoc/${wish.no}`
   const shareUrl = () => `${window.location.origin}${sharePath}`
 
-  const theme = isThemeKey(wish.theme) ? THEMES[wish.theme] : null
   const look = verified ? WISH_SKINS[skin] : PLAIN_SKIN
 
   return (
@@ -202,11 +202,7 @@ export default function WishDetail({
               {verified && <Sparkles key={skin} />}
               <header className="wd-head">
                 <span className="wd-no">{formatNo(wish.no)}</span>
-                {theme && (
-                  <span className="wd-tag" style={{ background: theme.color }}>
-                    {theme.label}
-                  </span>
-                )}
+                <ThemeMark theme={wish.theme} solid />
                 <span className="wd-seal" aria-hidden>
                   Ước
                 </span>
@@ -222,6 +218,12 @@ export default function WishDetail({
               <footer className="wd-foot">
                 <span className={verified && wish.author ? 'wd-author spk-name' : 'wd-author'}>{wish.author || 'Ẩn danh'}</span>
                 {wish.createdAt > 0 && <time dateTime={new Date(wish.createdAt).toISOString()}>{formatWishTime(wish.createdAt)}</time>}
+                {wish.storyNo && (
+                  <Link className="wish-story" href={`/tam-su/${wish.storyNo}`} title="Đọc câu chuyện phía sau điều ước này">
+                    <Icon name="book" size={14} />
+                    Câu chuyện
+                  </Link>
+                )}
               </footer>
               {burst > 0 && achieved && <Confetti key={burst} />}
               {achieved && (

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import ThemeMark from '@/components/ui/ThemeMark'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import PageShell from '@/components/ui/PageShell'
@@ -49,7 +50,7 @@ export default async function DieuUocPage() {
               <div className="tk-body">
                 <p className="tk-text">{w.text}</p>
                 <div className="tk-meta">
-                  <span className="tk-theme">{tk ? THEMES[tk].label : w.theme}</span>
+                  <ThemeMark theme={w.theme} />
                   <span>{w.author || 'Ẩn danh'}</span>
                 </div>
               </div>

@@ -108,6 +108,8 @@ export function publicWish(d: DocumentSnapshot) {
     // HÀNH TRÌNH (lib/journey): các chặng chủ ước tự chia + số người đồng hành
     steps: typeof data.uid === 'string' && data.uid ? readSteps(data.steps) : [],
     followCount: typeof data.followCount === 'number' && data.followCount > 0 ? data.followCount : 0,
+    // số #N bài Trải lòng đang hiện gắn ước này (lưu sẵn bởi syncWishStory) -> nhãn "Câu chuyện"
+    storyNo: typeof data.storyNo === 'number' && data.storyNo > 0 ? data.storyNo : null,
   }
 }
 export type PublicWish = ReturnType<typeof publicWish>

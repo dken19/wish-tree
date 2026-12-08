@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
+import ThemeMark from '@/components/ui/ThemeMark'
 import { THEMES, isThemeKey } from '@/lib/themes'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { SEED_WISHES } from '@/lib/wishes'
@@ -336,10 +337,7 @@ export default function AccountView() {
                       </p>
                     )}
                     <div className="tk-meta">
-                      <span className="tk-theme">
-                        <i className="pg-dot" style={{ background: tk ? THEMES[tk].color : undefined }} />
-                        {tk ? THEMES[tk].label : w.theme}
-                      </span>
+                      <ThemeMark theme={w.theme} />
                       <span className={`acc-review s-${w.flagged ? 'flagged' : w.status}`}>{reviewLabel(w)}</span>
                       {REACTIONS.some((r) => (w.reactions?.[r.key] ?? 0) > 0) && (
                         <span className="acc-rx" aria-label="Cảm xúc nhận được">

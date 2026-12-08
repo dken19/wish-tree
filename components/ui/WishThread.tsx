@@ -226,7 +226,7 @@ export default function WishThread({
 
   const sendLock = useRef(false) // khoá đồng bộ chống bấm 2 lần
   async function send() {
-    const v = sticker && !text.trim() ? { ok: true as const } : validateComment(text)
+    const v = sticker && !text.trim() ? { ok: true as const } : validateComment(text, { skipWords: true })
     if (!v.ok) {
       setFormErr(v.reason)
       return

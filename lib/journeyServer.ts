@@ -74,6 +74,7 @@ export const achievedWishes = cache(async (limit = 120): Promise<AchievedWish[]>
       frame: w.frame ?? null,
       steps: w.steps ?? [],
       followCount: w.followCount ?? 0,
+      storyNo: null,
       achievedAt: 0,
     }))
   }

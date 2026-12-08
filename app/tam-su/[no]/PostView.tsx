@@ -103,7 +103,7 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
 
   async function send() {
     const t = text.trim()
-    const v = sticker && !t ? { ok: true as const } : validateReply(t)
+    const v = sticker && !t ? { ok: true as const } : validateReply(t, { skipWords: true })
     if (!v.ok) return setFormErr(v.reason)
     if (sendLock.current) return
     sendLock.current = true

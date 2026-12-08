@@ -2,7 +2,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { revalidatePath } from 'next/cache'
-import type { DocumentSnapshot, Firestore } from 'firebase-admin/firestore'
+import { FieldValue, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore'
 import { getAdminDb, isAdminConfigured } from './firebase.admin'
 import { millis } from './wishServer'
 import { adminDisplayName } from './adminAuth'
@@ -128,12 +128,33 @@ export const getPostByNo = cache(async (no: number): Promise<ForumPost | null> =
   return p
 })
 
-/** Trang bài là ISR -> gọi sau mỗi lần đổi nội dung/trạng thái/phản hồi. */
-export function revalidatePost(no: unknown) {
+/**
+ * Lưu sẵn `storyNo` (bài Trải lòng ĐANG HIỆN mới nhất gắn ước) lên doc điều ước -> trang ước + danh sách
+ * /dieu-uoc hiện nhãn "Câu chuyện" mà không phải đọc forumPosts. Gọi sau mọi lần bài gắn ước được
+ * đăng / xoá / ẩn / hiện lại. 1 query 1 trường (`wishId`) + 1 ghi; lỗi chỉ log.
+ */
+export async function syncWishStory(db: Firestore, wishId: unknown) {
+  if (typeof wishId !== 'string' || !wishId) return
+  try {
+    const snap = await postsCol(db).where('wishId', '==', wishId).limit(20).get()
+    const nos = snap.docs.filter((d) => d.get('status') === 'live').map((d) => d.get('no')).filter((n) => typeof n === 'number')
+    const ref = db.collection('wishes').doc(wishId)
+    await ref.update({ storyNo: nos.length ? Math.max(...nos) : FieldValue.delete() })
+  } catch (e) {
+    console.warn('[syncWishStory]', e)
+  }
+}
+
+/**
+ * Trang bài là ISR -> gọi sau mỗi lần đổi nội dung/trạng thái/phản hồi.
+ * `wishNo`: số điều ước gắn kèm -> làm mới luôn trang ước (thẻ "Câu chuyện phía sau" hiện/ẩn theo bài).
+ */
+export function revalidatePost(no: unknown, wishNo?: unknown) {
   dropListMemo()
   try {
     revalidatePath(FORUM_PATH)
     if (typeof no === 'number' && no > 0) revalidatePath(postPath(no))
+    if (typeof wishNo === 'number' && wishNo > 0) revalidatePath(`/dieu-uoc/${wishNo}`)
   } catch (e) {
     console.warn('[revalidatePost]', e)
   }

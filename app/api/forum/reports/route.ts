@@ -5,7 +5,7 @@ import { getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { rateLimit } from '@/lib/ratelimit'
 import { AUTO_HIDE_REPORTS, isReportReason } from '@/lib/wishMeta'
 import { viewerFromRequest } from '@/lib/wishServer'
-import { postsCol, revalidatePost } from '@/lib/forumServer'
+import { postsCol, revalidatePost, syncWishStory } from '@/lib/forumServer'
 
 export const runtime = 'nodejs'
 
@@ -35,6 +35,8 @@ export async function POST(req: Request) {
   const reportRef = db.collection('forumReports').doc(`${viewer.uid}__${postId}__${replyId ?? 'post'}`)
   try {
     let hiddenNo: unknown = null
+    let hiddenWishNo: unknown = null
+    let hiddenWishId: unknown = null
     const result = await db.runTransaction(async (t) => {
       hiddenNo = null
       const [target, existing, post] = await Promise.all([t.get(targetRef), t.get(reportRef), t.get(postRef)])
@@ -63,11 +65,14 @@ export async function POST(req: Request) {
           writeStats(t, db, postDelta('live', 'hidden'))
         }
         hiddenNo = post.get('no')
+        hiddenWishNo = post.get('wishNo')
+        if (!replyId) hiddenWishId = post.get('wishId')
       }
       t.update(targetRef, patch)
       return 'ok' as const
     })
-    if (hiddenNo) revalidatePost(hiddenNo)
+    if (hiddenWishId) await syncWishStory(db, hiddenWishId)
+    if (hiddenNo) revalidatePost(hiddenNo, hiddenWishNo)
     if (result === 'not-found') return deny(404, 'Không tìm thấy nội dung')
     if (result === 'own') return deny(400, 'Bạn không thể báo cáo nội dung của chính mình.')
     return NextResponse.json({ ok: true, duplicate: result === 'dup' })

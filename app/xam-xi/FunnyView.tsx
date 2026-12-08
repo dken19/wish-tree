@@ -7,6 +7,7 @@ import { formatNo, formatWishTime } from '@/lib/wishMeta'
 import PageShell from '@/components/ui/PageShell'
 import MoreMenu from '@/components/ui/MoreMenu'
 import Icon from '@/components/ui/Icon'
+import ThemeMark from '@/components/ui/ThemeMark'
 import { TicketSkeleton } from '@/components/ui/Skeleton'
 
 type Item = {
@@ -45,10 +46,7 @@ function Ticket({ w, compact }: { w: Item; compact?: boolean }) {
           </p>
         ) : null}
         <div className="tk-meta">
-          <span className="tk-theme">
-            <i className="pg-dot" style={{ background: tk ? THEMES[tk].color : undefined }} />
-            {tk ? THEMES[tk].label : w.theme}
-          </span>
+          <ThemeMark theme={w.theme} />
           {/* tên người viết luôn được giấu ở Góc xàm xí */}
           <span className="fx-anon">Ẩn danh</span>
         </div>

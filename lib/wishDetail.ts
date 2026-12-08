@@ -39,6 +39,7 @@ export const getWishByNo = cache(async (no: number): Promise<PublicWish | null> 
       frame: w.frame ?? null,
       steps: w.steps ?? [],
       followCount: w.followCount ?? 0,
+      storyNo: null,
     }
   }
   const snap = await getAdminDb()!.collection('wishes').where('no', '==', no).limit(3).get()

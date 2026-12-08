@@ -94,7 +94,7 @@ export default function Composer() {
   }
 
   async function send() {
-    const v = validateWish(text)
+    const v = validateWish(text, { skipWords: true })
     if (!v.ok) {
       showToast(v.reason)
       return
