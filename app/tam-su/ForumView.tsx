@@ -7,7 +7,9 @@ import { useScene } from '@/store/useScene'
 import PageShell from '@/components/ui/PageShell'
 import Icon from '@/components/ui/Icon'
 import MoreMenu from '@/components/ui/MoreMenu'
-import { FORUM_NAME, FORUM_PATH, TOPICS, TOPIC_KEYS, isForumSort, isTopicKey, loadSeen, type ForumPostSummary } from '@/lib/forum'
+import { FORUM_NAME, FORUM_PATH, isForumSort, isTopicKey, loadSeen, type ForumPostSummary } from '@/lib/forum'
+import TopicFilter from '@/components/ui/TopicFilter'
+import { TOPIC_OPTS } from '@/components/ui/ThemeMark'
 import { GoogleButton, PostTicket, authed } from './shared'
 import Badge from '@/components/ui/Badge'
 import { PIONEER_LIMIT } from '@/lib/forum'
@@ -222,18 +224,15 @@ export default function ForumView() {
         <MyPosts />
       ) : (
         <>
-          <div className="pg-chips" role="group" aria-label="Chủ đề">
-            <button className="pg-chip" aria-pressed={!topic} onClick={() => go({ topic: null })}>
-              Tất cả
-            </button>
-            {TOPIC_KEYS.map((k) => (
-              <button key={k} className="pg-chip" aria-pressed={topic === k} onClick={() => go({ topic: k })}>
-                <i className="pg-dot" style={{ background: TOPICS[k].color }} />
-                {TOPICS[k].label}
-              </button>
-            ))}
-          </div>
           <div className="pg-tools">
+            {/* chủ đề: 1 nút mở bảng chọn (không trải hàng chip) */}
+            <TopicFilter
+              value={topic}
+              options={TOPIC_OPTS}
+              onChange={(k) => go({ topic: k })}
+              className="pg-chip"
+              align="left"
+            />
             <span className="pg-chips fr-sort" role="group" aria-label="Sắp xếp">
               <button className="pg-chip" aria-pressed={sort === 'new'} onClick={() => go({ sort: null })}>
                 Mới viết

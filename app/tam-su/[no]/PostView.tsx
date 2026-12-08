@@ -13,7 +13,6 @@ import Badge from '@/components/ui/Badge'
 import type { StickerKey } from '@/lib/stickers'
 import Link from 'next/link'
 import { formatNo, formatWishTime } from '@/lib/wishMeta'
-import { THEMES, isThemeKey } from '@/lib/themes'
 import {
   FORUM_NAME,
   FORUM_PATH,
@@ -28,7 +27,7 @@ import {
 import { ForumReport, GoogleButton, PostTicket, authed, topicOf } from '../shared'
 import { CommentSkeleton } from '@/components/ui/Skeleton'
 import ShareMenu from '@/components/ui/ShareMenu'
-import { TopicMark } from '@/components/ui/ThemeMark'
+import ThemeMark, { TopicMark } from '@/components/ui/ThemeMark'
 
 function Avatar({ src }: { src: string | null }) {
   if (!src) return null
@@ -178,7 +177,8 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
             </span>
             <span className="fr-wishcard-t">{post.wish.text}</span>
             <span className="fr-wishcard-go">
-              {isThemeKey(post.wish.theme) ? `${THEMES[post.wish.theme].label} · ` : ''}Xem tờ ước trên cây, gửi lời chúc
+              <ThemeMark theme={post.wish.theme} size={12} />
+              Xem tờ ước trên cây, gửi lời chúc
             </span>
           </Link>
         )}

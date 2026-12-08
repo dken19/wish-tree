@@ -15,6 +15,7 @@ import { splitWishTime } from '@/lib/wishMeta'
 import { useScene } from '@/store/useScene'
 import { Avatar, DEMO, LoginCard, api, copyText, demoDetail, useAuthGate } from '../shared'
 import { BlockSkeleton } from '@/components/ui/Skeleton'
+import ThemeMark from '@/components/ui/ThemeMark'
 
 // cây 3D thu nhỏ: chỉ tải three/R3F trên client, sau khi trang đã hiện
 const GroveTree3D = dynamic(() => import('@/components/three/GroveTree3D'), {
@@ -523,12 +524,7 @@ function WishTicket({
             <Avatar name={w.author} photo={w.photo} size={22} />
             {w.author}
           </span>
-          {t && (
-            <span className="tk-theme">
-              <i className="pg-dot" style={{ background: t.color }} />
-              {t.label}
-            </span>
-          )}
+          <ThemeMark theme={w.theme} />
         </div>
         <div className="tk-actions">
           <button className={`pg-act gv-heart${w.hearted ? ' on' : ''}`} aria-pressed={w.hearted} onClick={() => onHeart(w)}>

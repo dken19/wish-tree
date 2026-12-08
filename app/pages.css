@@ -3035,102 +3035,6 @@ button.wj-step:disabled {
   opacity: 0;
   pointer-events: none;
 }
-.wf-strip {
-  position: relative;
-  margin: 8px -8px 0;
-}
-.wf-chips {
-  display: flex;
-  gap: 6px;
-  padding: 0 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  scroll-padding-inline: 40px;
-  overscroll-behavior-x: contain;
-}
-/* mép mờ chỉ ở phía còn chip bị khuất */
-.wf-strip.r .wf-chips {
-  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-  mask: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-}
-.wf-strip.l .wf-chips {
-  -webkit-mask: linear-gradient(90deg, transparent, #000 48px);
-  mask: linear-gradient(90deg, transparent, #000 48px);
-}
-.wf-strip.l.r .wf-chips {
-  -webkit-mask: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
-  mask: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
-}
-.wf-arrow {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  width: 30px;
-  height: 30px;
-  margin-top: -15px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--pg-line);
-  border-radius: 50%;
-  background: var(--pg-bg);
-  color: var(--pg-ink);
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-.wf-arrow.l {
-  left: 4px;
-}
-.wf-arrow.r {
-  right: 4px;
-}
-.wf-arrow.r .pg-ic {
-  transform: scaleX(-1);
-}
-/* cảm ứng: vuốt là đủ, ẩn mũi tên cho gọn */
-@media (hover: none) {
-  .wf-arrow {
-    display: none;
-  }
-}
-.wf-chips::-webkit-scrollbar {
-  display: none;
-}
-.wf-chip {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 13px;
-  border-radius: 99px;
-  border: 1.5px solid transparent;
-  background: transparent;
-  color: var(--pg-ink2);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
-}
-.wf-chip i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c);
-}
-.wf-chip:hover {
-  background: var(--pg-paper);
-}
-.wf-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--c, var(--pg-ink)) 16%, var(--pg-paper));
-  border-color: var(--c, var(--pg-ink));
-  color: var(--pg-ink);
-}
-.wf-chip:not([style])[aria-pressed="true"] {
-  background: var(--pg-ink);
-  border-color: var(--pg-ink);
-  color: var(--pg-bg);
-}
 .wf-meta {
   display: flex;
   align-items: center;
@@ -5794,4 +5698,45 @@ button.wj-step:disabled {
   height: 30px;
   color: #fff;
   background: var(--tm);
+}
+
+/* bộ lọc chủ đề gọn (components/ui/TopicFilter): 1 nút mở bảng chọn, thay hàng chip trải ngang */
+.tf {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.tf-btn .theme-mark.solid {
+  width: 22px;
+  height: 22px;
+}
+.tf-btn.on {
+  background: var(--pg-ink);
+  color: var(--pg-bg);
+}
+.tf-pop {
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+}
+.tf-pop.l {
+  right: auto;
+  left: 0;
+}
+.tf-all {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--pg-paper);
+  color: var(--pg-ink2);
+}
+.pg-chip.tf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pg-more-item > .theme-mark,
+.pg-more-item > .tf-all {
+  flex: none;
 }

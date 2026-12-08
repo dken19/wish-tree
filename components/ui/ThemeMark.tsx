@@ -25,14 +25,33 @@ const TOPIC_ICON: Record<TopicKey, IconName> = {
   'chuyen-vat': 'smile',
 }
 
-function Mark({ icon, label, color, size, solid }: { icon: IconName; label: string; color: string; size: number; solid: boolean }) {
+export type MarkOpt = { key: string; label: string; color: string; icon: IconName }
+
+/** Danh sách chủ đề điều ước / bài Trải lòng kèm icon (cho bộ lọc TopicFilter). */
+export const THEME_OPTS: MarkOpt[] = (Object.keys(THEME_ICON) as ThemeKey[]).map((k) => ({ key: k, label: THEMES[k].label, color: THEMES[k].color, icon: THEME_ICON[k] }))
+export const TOPIC_OPTS: MarkOpt[] = (Object.keys(TOPIC_ICON) as TopicKey[]).map((k) => ({ key: k, label: TOPICS[k].label, color: TOPICS[k].color, icon: TOPIC_ICON[k] }))
+
+export function Mark({
+  icon,
+  label,
+  color,
+  size,
+  solid,
+  decorative = false,
+}: {
+  icon: IconName
+  label: string
+  color: string
+  size: number
+  solid: boolean
+  /** đứng cạnh chữ tên chủ đề (bộ lọc) -> ẩn với trình đọc màn hình */
+  decorative?: boolean
+}) {
   return (
     <span
       className={solid ? 'theme-mark solid' : 'theme-mark'}
       style={{ '--tm': color } as React.CSSProperties}
-      role="img"
-      aria-label={`Chủ đề: ${label}`}
-      title={label}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Chủ đề: ${label}`, title: label })}
     >
       <Icon name={icon} size={size} />
     </span>

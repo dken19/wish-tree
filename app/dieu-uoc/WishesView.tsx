@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { THEMES, THEME_KEYS, isThemeKey, type ThemeKey } from "@/lib/themes";
+import { THEMES, isThemeKey, type ThemeKey } from "@/lib/themes";
 
 // Bộ lọc chủ đề: "Tình yêu" đứng ngay sau "Tất cả" (được xem nhiều nhất), còn lại giữ thứ tự gốc.
-const FILTER_KEYS: ThemeKey[] = ["yeu", ...THEME_KEYS.filter((k) => k !== "yeu")];
+// "Tình yêu" đứng đầu bảng chọn chủ đề (được lọc nhiều nhất)
+const FILTER_OPTS = [...THEME_OPTS.filter((o) => o.key === "yeu"), ...THEME_OPTS.filter((o) => o.key !== "yeu")];
 import { formatNo, splitWishTime, type WishImage } from "@/lib/wishMeta";
 import WishPhoto from "@/components/ui/WishPhoto";
 import WishFrame from "@/components/ui/WishFrame";
@@ -15,7 +16,8 @@ import AuthBridge from "@/components/AuthBridge";
 import { ReportButton } from "@/components/ui/WishThread";
 import PageShell from "@/components/ui/PageShell";
 import Icon from "@/components/ui/Icon";
-import ThemeMark from '@/components/ui/ThemeMark'
+import ThemeMark, { THEME_OPTS } from '@/components/ui/ThemeMark'
+import TopicFilter from '@/components/ui/TopicFilter'
 import Sparkles from "@/components/ui/Sparkles";
 import SeDuyenCard from "@/components/ui/SeDuyenCard";
 import Reactions, { useMyReactions } from "@/components/ui/Reactions";
@@ -156,13 +158,6 @@ export default function WishesView() {
   }, [q]);
 
   const dateRef = useRef<HTMLInputElement>(null);
-  const chipsRef = useRef<HTMLDivElement>(null);
-  // chip chủ đề đang chọn luôn nằm trong tầm nhìn của dải cuộn ngang
-  useEffect(() => {
-    chipsRef.current
-      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
-      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
-  }, [theme]);
   const clearAll = (
     <button
       type="button"
@@ -176,33 +171,6 @@ export default function WishesView() {
       Bỏ lọc
     </button>
   );
-  // Dải chủ đề: con lăn dọc -> cuộn ngang (chuột desktop), mũi tên ‹ › chỉ hiện khi còn chip bị khuất.
-  const [edge, setEdge] = useState({ l: false, r: false });
-  useEffect(() => {
-    const el = chipsRef.current;
-    if (!el) return;
-    const upd = () =>
-      setEdge({
-        l: el.scrollLeft > 4,
-        r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
-      });
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-    };
-    upd();
-    el.addEventListener("scroll", upd, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("resize", upd);
-    return () => {
-      el.removeEventListener("scroll", upd);
-      el.removeEventListener("wheel", onWheel);
-      window.removeEventListener("resize", upd);
-    };
-  }, []);
-  const nudge = (dir: 1 | -1) =>
-    chipsRef.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
 
   const dateLabel = date ? date.split("-").reverse().join("/") : "Ngày";
 
@@ -217,7 +185,7 @@ export default function WishesView() {
     >
       <AuthBridge />
 
-      {/* Bộ lọc gọn: 1 khung = ô tìm (tự tìm khi gõ) + Ngày + Mới/Cũ, dưới là dải chủ đề cuộn ngang. */}
+      {/* Bộ lọc gọn: 1 hàng = ô tìm (tự tìm khi gõ) + Chủ đề (bấm mới mở bảng chọn) + Ngày + Mới/Cũ. */}
       <div className="wf">
         <form
           className="wf-row"
@@ -252,6 +220,12 @@ export default function WishesView() {
               </button>
             )}
           </label>
+
+          <TopicFilter
+            value={theme}
+            options={FILTER_OPTS}
+            onChange={(k) => setFilter({ theme: isThemeKey(k) ? k : null })}
+          />
 
           <span className={`wf-btn wf-date${date ? " on" : ""}`}>
             <button
@@ -302,39 +276,6 @@ export default function WishesView() {
           </button>
         </form>
 
-        <div className={`wf-strip${edge.l ? " l" : ""}${edge.r ? " r" : ""}`}>
-        {edge.l && (
-          <button type="button" className="wf-arrow l" aria-label="Chủ đề trước" onClick={() => nudge(-1)}>
-            <Icon name="back" size={16} />
-          </button>
-        )}
-        <div className="wf-chips" ref={chipsRef} role="group" aria-label="Lọc theo chủ đề">
-          <button
-            className="wf-chip"
-            aria-pressed={!theme}
-            onClick={() => setFilter({ theme: null })}
-          >
-            Tất cả
-          </button>
-          {FILTER_KEYS.map((k) => (
-            <button
-              key={k}
-              className="wf-chip"
-              aria-pressed={k === theme}
-              style={{ "--c": THEMES[k].color } as React.CSSProperties}
-              onClick={() => setFilter({ theme: k === theme ? null : k })}
-            >
-              <i />
-              {THEMES[k].label}
-            </button>
-          ))}
-        </div>
-        {edge.r && (
-          <button type="button" className="wf-arrow r" aria-label="Chủ đề tiếp" onClick={() => nudge(1)}>
-            <Icon name="back" size={16} />
-          </button>
-        )}
-        </div>
       </div>
 
       {theme === "yeu" && <SeDuyenCard />}

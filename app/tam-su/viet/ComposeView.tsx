@@ -31,6 +31,7 @@ import Spinner from '@/components/ui/Spinner'
 import FormatBar, { applyFormat, formatKey } from '@/components/ui/FormatBar'
 import RichText from '@/components/ui/RichText'
 import { shrinkImage } from '@/lib/imageResize'
+import ThemeMark from '@/components/ui/ThemeMark'
 
 /** Gắn điều ước (tuỳ chọn): none / chọn ước công khai của mình / viết ước mới (đăng lên cây khi đăng bài). */
 type WishMode = 'none' | 'pick' | 'new'
@@ -102,7 +103,6 @@ function WishLinker({
         ) : (
           <ul className="fr-wish-list" role="radiogroup" aria-label="Điều ước của tôi">
             {usable.map((w) => {
-              const th = isThemeKey(w.theme) ? THEMES[w.theme] : null
               return (
                 <li key={w.id}>
                   <label className={d.wishId === w.id ? 'on' : undefined}>
@@ -114,7 +114,7 @@ function WishLinker({
                     />
                     <b>{formatNo(w.no)}</b>
                     <span>{w.text}</span>
-                    {th && <i className="pg-dot" style={{ background: th.color }} title={th.label} />}
+                    <ThemeMark theme={w.theme} size={12} />
                   </label>
                 </li>
               )

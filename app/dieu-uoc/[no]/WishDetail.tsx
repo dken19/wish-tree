@@ -462,7 +462,7 @@ function ReadMore({ more }: { more: WishMore }) {
                 <Link href={`/dieu-uoc/${w.no}`} className="wm-card">
                   <span className="wm-meta">
                     <b>{formatNo(w.no)}</b>
-                    {t?.label}
+                    <ThemeMark theme={w.theme} size={12} />
                     {w.achieved ? <span className="wm-done">Đã đạt được</span> : null}
                   </span>
                   <span className="wm-text">“{w.text}”</span>

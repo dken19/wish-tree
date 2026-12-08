@@ -12,6 +12,7 @@ import WishPhoto from '@/components/ui/WishPhoto'
 import FunnyCollectionsPanel from './FunnyCollectionsPanel'
 import UsersPanel from './UsersPanel'
 import ForumPanel from './ForumPanel'
+import ThemeMark from '@/components/ui/ThemeMark'
 
 type Status = 'pending' | 'approved' | 'rejected' | 'funny' | 'all'
 type Action = 'approve' | 'reject' | 'pending' | 'funny'
@@ -312,10 +313,7 @@ export default function AdminPage() {
                   {it.image && <WishPhoto image={it.image} variant="thumb" />}
                   <p className="tk-text">{it.text}</p>
                   <div className="tk-meta">
-                    <span className="tk-theme">
-                      <i className="pg-dot" style={{ background: tk ? THEMES[tk].color : undefined }} />
-                      {tk ? THEMES[tk].label : it.theme}
-                    </span>
+                    <ThemeMark theme={it.theme} />
                     <span>{it.author ?? 'Ẩn danh'}</span>
                     {it.loggedIn && !it.held && <span>Đăng nhập, tự duyệt</span>}
                     {it.held && (
