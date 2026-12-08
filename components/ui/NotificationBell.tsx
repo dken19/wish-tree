@@ -47,17 +47,14 @@ async function call(init?: RequestInit) {
 }
 
 /**
- * Nút CHUÔNG thông báo (chỉ hiện khi đã đăng nhập): số chưa đọc + bảng thả xuống.
- * Tải khi mở trang / quay lại tab, và REALTIME khi có thông báo mới (nghe doc notifyPing/{uid},
- * lib/notifyPing) — không hỏi lại định kỳ. `variant` = chỗ đặt.
+ * Dữ liệu thông báo của người đăng nhập: tải khi mở trang / quay lại tab, và REALTIME khi có thông báo mới
+ * (nghe doc notifyPing/{uid}, lib/notifyPing) — không hỏi lại định kỳ. Dùng chung cho chuông (PageShell)
+ * và menu nút tài khoản ở trang chủ (AccountButton).
  */
-export default function NotificationBell({ variant = 'home' }: { variant?: 'home' | 'page' }) {
-  const router = useRouter()
+export function useNotifications() {
   const user = useScene((s) => s.user)
   const [items, setItems] = useState<Item[]>([])
   const [unread, setUnread] = useState(0)
-  const [open, setOpen] = useState(false)
-  const boxRef = useRef<HTMLDivElement>(null)
 
   const load = useCallback(async () => {
     const r = await call().catch(() => null)
@@ -82,6 +79,86 @@ export default function NotificationBell({ variant = 'home' }: { variant?: 'home
     }
   }, [user, load])
 
+  const markRead = useCallback((id: string) => {
+    setItems((xs) => xs.map((x) => (x.id === id && !x.read ? { ...x, read: true } : x)))
+    setUnread((n) => Math.max(0, n - 1))
+    call({ method: 'PATCH', body: JSON.stringify({ id }) }).catch(() => {})
+  }, [])
+  const readAll = useCallback(() => {
+    setItems((xs) => xs.map((x) => ({ ...x, read: true })))
+    setUnread(0)
+    call({ method: 'PATCH', body: '{}' }).catch(() => {})
+  }, [])
+
+  return { user, items, unread, load, markRead, readAll }
+}
+
+export type Notifications = ReturnType<typeof useNotifications>
+
+/** Bảng danh sách thông báo (đầu bảng + danh sách / câu trống). `lead` = nút đặt trước tiêu đề (vd "quay lại"). */
+export function NotificationPanel({
+  n,
+  onPick,
+  lead,
+  className = 'ntf-panel',
+}: {
+  n: Notifications
+  onPick: () => void
+  lead?: React.ReactNode
+  className?: string
+}) {
+  const router = useRouter()
+  const go = (it: Item) => {
+    onPick()
+    if (!it.read) n.markRead(it.id)
+    router.push(it.href)
+  }
+  return (
+    <div className={className} role="dialog" aria-label="Thông báo">
+      <div className="ntf-head">
+        <b>
+          {lead}
+          Thông báo
+        </b>
+        {n.unread > 0 && (
+          <button className="ntf-all" onClick={n.readAll}>
+            Đánh dấu đã đọc
+          </button>
+        )}
+      </div>
+      {n.items.length === 0 ? (
+        <p className="ntf-empty">
+          Chưa có gì mới. Khi có người hồi âm, ôm hay thả cảm xúc cho bạn, thông báo sẽ hiện ở đây.
+        </p>
+      ) : (
+        <ul className="ntf-list">
+          {n.items.map((it) => (
+            <li key={it.id}>
+              <button className={it.read ? undefined : 'unread'} onClick={() => go(it)}>
+                <span className="ntf-line">
+                  <b>{it.actor ?? 'Một người ẩn danh'}</b> {VERB[it.type] ?? 'đã tương tác với bạn'}
+                </span>
+                {it.title && <span className="ntf-title">“{it.title}”</span>}
+                {it.text && it.type !== 'post-hug' && <span className="ntf-text">{it.text}</span>}
+                <span className="ntf-time">{formatWishTime(it.createdAt)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Nút CHUÔNG thông báo ở đầu các trang PageShell (chỉ hiện khi đã đăng nhập): số chưa đọc + bảng thả xuống.
+ * Trang chủ KHÔNG dùng chuông riêng: thông báo nằm trong menu nút tài khoản (AccountButton).
+ */
+export default function NotificationBell({ variant = 'page' }: { variant?: 'home' | 'page' }) {
+  const n = useNotifications()
+  const [open, setOpen] = useState(false)
+  const boxRef = useRef<HTMLDivElement>(null)
+
   // bấm ra ngoài -> đóng
   useEffect(() => {
     if (!open) return
@@ -92,69 +169,23 @@ export default function NotificationBell({ variant = 'home' }: { variant?: 'home
     return () => document.removeEventListener('pointerdown', onDown)
   }, [open])
 
-  if (!user) return null
-
-  const go = (it: Item) => {
-    setOpen(false)
-    if (!it.read) {
-      setItems((xs) => xs.map((x) => (x.id === it.id ? { ...x, read: true } : x)))
-      setUnread((n) => Math.max(0, n - 1))
-      call({ method: 'PATCH', body: JSON.stringify({ id: it.id }) }).catch(() => {})
-    }
-    router.push(it.href)
-  }
-  const readAll = () => {
-    setItems((xs) => xs.map((x) => ({ ...x, read: true })))
-    setUnread(0)
-    call({ method: 'PATCH', body: '{}' }).catch(() => {})
-  }
+  if (!n.user) return null
 
   return (
     <div className={`ntf ntf-${variant}`} ref={boxRef}>
       <button
         className="ntf-btn"
-        aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
+        aria-label={n.unread ? `Thông báo, ${n.unread} chưa đọc` : 'Thông báo'}
         aria-expanded={open}
         onClick={() => {
           setOpen((v) => !v)
-          if (!open) load()
+          if (!open) n.load()
         }}
       >
         <Icon name="bell" size={19} />
-        {unread > 0 && <span className="ntf-n">{unread > 9 ? '9+' : unread}</span>}
+        {n.unread > 0 && <span className="ntf-n">{n.unread > 9 ? '9+' : n.unread}</span>}
       </button>
-      {open && (
-        <div className="ntf-panel" role="dialog" aria-label="Thông báo">
-          <div className="ntf-head">
-            <b>Thông báo</b>
-            {unread > 0 && (
-              <button className="ntf-all" onClick={readAll}>
-                Đánh dấu đã đọc
-              </button>
-            )}
-          </div>
-          {items.length === 0 ? (
-            <p className="ntf-empty">
-              Chưa có gì mới. Khi có người hồi âm, ôm hay thả cảm xúc cho bạn, thông báo sẽ hiện ở đây.
-            </p>
-          ) : (
-            <ul className="ntf-list">
-              {items.map((it) => (
-                <li key={it.id}>
-                  <button className={it.read ? undefined : 'unread'} onClick={() => go(it)}>
-                    <span className="ntf-line">
-                      <b>{it.actor ?? 'Một người ẩn danh'}</b> {VERB[it.type] ?? 'đã tương tác với bạn'}
-                    </span>
-                    {it.title && <span className="ntf-title">“{it.title}”</span>}
-                    {it.text && it.type !== 'post-hug' && <span className="ntf-text">{it.text}</span>}
-                    <span className="ntf-time">{formatWishTime(it.createdAt)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {open && <NotificationPanel n={n} onPick={() => setOpen(false)} />}
     </div>
   )
 }

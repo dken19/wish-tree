@@ -187,6 +187,44 @@ canvas {
   opacity: 0.6;
   cursor: progress;
 }
+/* số thông báo chưa đọc trên nút tài khoản (trang chủ không có chuông riêng) */
+.acct-n {
+  pointer-events: none;
+}
+.acct-count {
+  margin-left: auto;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e0243b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.acct-ntf .ntf-head b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.acct-back {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px 0 -6px -8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.acct-back:hover {
+  background: rgba(150, 120, 90, 0.14);
+}
 @media (prefers-reduced-motion: reduce) {
   .acct-menu {
     animation: none;
@@ -1055,16 +1093,6 @@ canvas {
 .nav-item:active .nav-ic {
   transform: scale(0.9);
 }
-.nav-item.on .nav-ic {
-  color: #b81e33;
-  background: #fff1dc;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px rgba(202, 164, 90, 0.55), var(--shadow);
-}
-.nav-item.on .nav-label b {
-  color: #c01730;
-}
-
 /* hàng link Giới thiệu · Bảo mật · Điều khoản · Liên hệ ở cuối menu */
 .nav-legal {
   display: flex;

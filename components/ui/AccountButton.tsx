@@ -5,17 +5,22 @@ import { useScene } from '@/store/useScene'
 import { isFirebaseConfigured } from '@/lib/firebase.client'
 import { signInGoogle, signOutUser } from '@/lib/auth'
 import Icon from './Icon'
+import { useNotifications, NotificationPanel } from './NotificationBell'
 
 // Bản dev chưa có Firebase vẫn hiện nút để xem giao diện (giống Composer); prod thì ẩn.
 const SHOW = isFirebaseConfigured || process.env.NODE_ENV !== 'production'
 
 /**
  * Nút hình người cạnh huy hiệu giờ (góc trên-phải trang chủ): bấm mở menu nhỏ.
- * Chưa đăng nhập -> "Tiếp tục với Google"; đã đăng nhập -> ảnh đại diện + "Điều ước của tôi" (/tai-khoan) + Đăng xuất.
- * user lấy từ store (AuthBridge ở HomeClient ghi vào).
+ * Chưa đăng nhập -> "Tiếp tục với Google"; đã đăng nhập -> ảnh đại diện + "Điều ước của tôi" (/tai-khoan) + "Cây của tôi" (/cay-cua-toi) + Đăng xuất.
+ * Mọi mục "của tôi" gom ở đây, không lặp trong NavDock.
+ * Thông báo cũng nằm ở đây (trang chủ không có chuông riêng): chấm số chưa đọc trên nút, mục "Thông báo" mở
+ * danh sách ngay trong menu (nút quay lại về menu). user lấy từ store (AuthBridge ở HomeClient ghi vào).
  */
 export default function AccountButton() {
   const user = useScene((s) => s.user)
+  const ntf = useNotifications()
+  const [view, setView] = useState<'menu' | 'ntf'>('menu')
   const showToast = useScene((s) => s.showToast)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -60,10 +65,15 @@ export default function AccountButton() {
     <div className="acct" ref={boxRef}>
       <button
         className={`acct-btn${user ? ' in' : ''}`}
-        aria-label={user ? `Tài khoản: ${user.name}` : 'Đăng nhập'}
+        aria-label={
+          user ? `Tài khoản: ${user.name}${ntf.unread ? `, ${ntf.unread} thông báo chưa đọc` : ''}` : 'Đăng nhập'
+        }
         aria-expanded={open}
         aria-haspopup="menu"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setView('menu') // mỗi lần mở lại -> về màn menu
+          setOpen((v) => !v)
+        }}
       >
         {user?.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -72,8 +82,25 @@ export default function AccountButton() {
           <Icon name="user" size={18} />
         )}
       </button>
+      {user && ntf.unread > 0 && (
+        <span className="ntf-n acct-n" aria-hidden>
+          {ntf.unread > 9 ? '9+' : ntf.unread}
+        </span>
+      )}
 
-      {open && (
+      {open && user && view === 'ntf' && (
+        <NotificationPanel
+          n={ntf}
+          className="ntf-panel acct-ntf"
+          onPick={() => setOpen(false)}
+          lead={
+            <button className="acct-back" aria-label="Quay lại menu" onClick={() => setView('menu')}>
+              <Icon name="back" size={18} />
+            </button>
+          }
+        />
+      )}
+      {open && view === 'menu' && (
         <div className="acct-menu" role="menu">
           {user ? (
             <>
@@ -81,9 +108,25 @@ export default function AccountButton() {
                 <span>Đang đăng nhập</span>
                 <b>{user.name}</b>
               </p>
+              <button
+                className="acct-item"
+                role="menuitem"
+                onClick={() => {
+                  setView('ntf')
+                  ntf.load()
+                }}
+              >
+                <Icon name="bell" size={16} />
+                Thông báo
+                {ntf.unread > 0 && <span className="acct-count">{ntf.unread > 99 ? '99+' : ntf.unread}</span>}
+              </button>
               <Link href="/tai-khoan" className="acct-item" role="menuitem" onClick={() => setOpen(false)}>
                 <Icon name="list" size={16} />
                 Điều ước của tôi
+              </Link>
+              <Link href="/cay-cua-toi" className="acct-item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="users" size={16} />
+                Cây của tôi
               </Link>
               <button
                 className="acct-item"
@@ -110,6 +153,10 @@ export default function AccountButton() {
               <Link href="/tai-khoan" className="acct-item" role="menuitem" onClick={() => setOpen(false)}>
                 <Icon name="list" size={16} />
                 Điều ước của tôi
+              </Link>
+              <Link href="/cay-cua-toi" className="acct-item" role="menuitem" onClick={() => setOpen(false)}>
+                <Icon name="users" size={16} />
+                Cây của tôi
               </Link>
             </>
           )}

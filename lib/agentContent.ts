@@ -67,7 +67,7 @@ const FEATURES = `## Tính năng
 - **Bình luận động viên & báo cáo** dưới mỗi điều ước (cần đăng nhập). Đủ 3 báo cáo thì tự ẩn chờ xem lại.
 - **Gốc Cây Tâm Sự** (${u('/tam-su')}): diễn đàn bài dài (đến 15000 ký tự) theo chủ đề Tâm sự, Tình yêu, Gia đình, Học tập, Công việc, Bạn bè, Chuyện vặt; đăng tên hoặc ẩn danh; gắn kèm 1 điều ước (chọn ước đã treo hoặc viết mới); in đậm/nghiêng/tô sáng/trích dẫn; kèm tối đa 3 ảnh (xem dạng slide); hồi âm có **nhãn dán** (Ôm cái nào, Cố lên nha…) và biểu cảm; nút "Ôm một cái". Cần đăng nhập Google để viết/hồi âm; ai cũng đọc được.
 - **Huy hiệu**: 50 người đầu tiên viết bài ở Trải lòng nhận huy hiệu "Người Mở Lời"; thêm huy hiệu Tri Kỷ, Người Kể Chuyện, Người Gửi Lời Chúc, Trao Yêu Thương, Người Gieo Ước mở bằng nhiệm vụ. Huy hiệu hiện cạnh tên và trên trang cá nhân.
-- **Thông báo** (chuông, người đăng nhập): biết khi có người hồi âm, ôm bài, bình luận, thả cảm xúc hay đồng hành điều ước của mình, và khi điều ước mình đồng hành qua chặng / thành sự thật.
+- **Thông báo** (người đăng nhập; trang chủ: trong menu nút tài khoản, các trang khác: chuông): biết khi có người hồi âm, ôm bài, bình luận, thả cảm xúc hay đồng hành điều ước của mình, và khi điều ước mình đồng hành qua chặng / thành sự thật.
 - **Kỹ năng sống** (${u('/ky-nang')}): ${SKILL_CATEGORIES.map((c) => c.label.toLowerCase()).join(', ')}.
 - **Góc xàm xí** (${u('/xam-xi')}): điều ước vui không lên cây kèm lời phê.
 - Tối ưu cho điện thoại; miễn phí; không quảng cáo; không bán dữ liệu.`

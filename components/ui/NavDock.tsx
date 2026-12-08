@@ -11,17 +11,8 @@ type Item = {
   run: (router: ReturnType<typeof useRouter>) => void
 }
 
+// Đang ở cây rồi nên không có mục "Về cây"; mục "của tôi" (Điều ước của tôi, Cây của tôi) nằm trong nút tài khoản (AccountButton).
 const ITEMS: Item[] = [
-  {
-    key: 'tree',
-    icon: 'tree',
-    label: 'Cây ước nguyện',
-    hint: 'Về cây',
-    run: () => {
-      const s = useScene.getState()
-      s.setComposerOpen(false)
-    },
-  },
   {
     key: 'write',
     icon: 'pen',
@@ -30,15 +21,6 @@ const ITEMS: Item[] = [
     run: () => {
       const s = useScene.getState()
       s.setComposerOpen(true)
-    },
-  },
-  {
-    key: 'groves',
-    icon: 'users',
-    label: 'Cây của tôi',
-    hint: 'Cây ước kín cho lớp, gia đình, hội bạn',
-    run: (router) => {
-      router.push('/cay-cua-toi')
     },
   },
   {
@@ -66,15 +48,6 @@ const ITEMS: Item[] = [
     hint: 'Những điều ước đã thành sự thật',
     run: (router) => {
       router.push('/uoc-thanh')
-    },
-  },
-  {
-    key: 'me',
-    icon: 'user',
-    label: 'Điều ước của tôi',
-    hint: 'Đánh dấu ước đã đạt được',
-    run: (router) => {
-      router.push('/tai-khoan')
     },
   },
   {
@@ -120,7 +93,7 @@ export default function NavDock() {
         {ITEMS.map((it, i) => (
           <button
             key={it.key}
-            className={`nav-item${it.key === 'tree' ? ' on' : ''}`}
+            className="nav-item"
             style={{ transitionDelay: navOpen ? `${i * 38}ms` : '0ms' }}
             onClick={() => onPick(it)}
           >

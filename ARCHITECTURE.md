@@ -8,7 +8,7 @@ Website một trang: **cây 3D treo những tờ giấy điều ước**, có gi
 
 Luồng người dùng: chạm tờ giấy → đọc điều ước · chạm bàn thư pháp → mở khung viết → gửi → **lọc từ tục + hàng chờ duyệt** → admin duyệt ở `/admin` → điều ước hiện trên cây (lần tải trang sau; ước của chính mình hiện NGAY).
 
-Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Cây · Viết điều ước · Cây của tôi · Trải lòng · Tất cả ước · Bảng Ước Thành · Điều ước của tôi · Góc xàm xí. Route `/ky-nang` (Kỹ năng sống) vẫn còn nhưng không có lối vào từ menu.
+Có **menu dock** (góc dưới-phải, `NavDock`) để chuyển nhanh: Viết điều ước · Trải lòng · Tất cả ước · Bảng Ước Thành · Góc xàm xí (không có mục "Về cây" vì dock chỉ ở trang chủ). Mục "của tôi" (Điều ước của tôi, Cây của tôi) nằm trong nút hình người `AccountButton`. Route `/ky-nang` (Kỹ năng sống) vẫn còn nhưng không có lối vào từ menu.
 
 Thiền viện trên đỉnh núi xa (`Monastery`) CHỈ để trang trí. Phòng Rừng Trúc (ôn bài, presence, bàn thờ) ĐÃ GỠ HẲN code 12/2026.
 
@@ -151,7 +151,7 @@ components/
     useIsMobile.ts     # hook phát hiện mobile — đọc ĐỒNG BỘ ngay render đầu (chỉ dùng trong Canvas ssr:false) để điện thoại không dựng cảnh cỡ desktop rồi dựng lại
   ui/
     SkyBackdrop.tsx    # div #sky gradient theo điều kiện thời tiết
-    AccountButton.tsx  # nút HÌNH NGƯỜI cạnh huy hiệu giờ (trong WeatherPanel): menu nhỏ — chưa đăng nhập: Tiếp tục với Google + Điều ước của tôi; đã đăng nhập: ảnh/tên + Điều ước của tôi (/tai-khoan) + Đăng xuất; user từ store (AuthBridge)
+    AccountButton.tsx  # nút HÌNH NGƯỜI cạnh huy hiệu giờ (trong WeatherPanel): menu nhỏ — chưa đăng nhập: Tiếp tục với Google + Điều ước của tôi; đã đăng nhập: ảnh/tên + Điều ước của tôi (/tai-khoan) + Cây của tôi (/cay-cua-toi) + Đăng xuất; chưa đăng nhập cũng có 2 link này; user từ store (AuthBridge)
     WeatherPanel.tsx   # huy hiệu góc trên-phải (+ AccountButton): icon thời tiết + GIỜ VIỆT NAM (ghi qua ref) — KHÔNG còn nút chuyển; mobile chỉ icon + giờ
     ReactionIcon.tsx   # icon cảm xúc NHIỀU MÀU vẽ tay (tim đỏ, cỏ bốn lá xanh, sao vàng; gradient + điểm sáng, useId cho id gradient) — luôn hiện màu, KHÔNG phải emoji
     Reactions.tsx      # hàng nút cảm xúc (ReactionIcon; đã thả -> nền/viền/số theo màu cảm xúc, icon nảy nhẹ) + hook useMyReactions(ids) (1 request/trang); chưa đăng nhập bấm -> mở Google rồi thả; dùng ở vé /dieu-uoc, trang chi tiết
@@ -168,8 +168,8 @@ components/
     ThemeMark.tsx      # dấu CHỦ ĐỀ trên thẻ ước: icon trong vòng tròn màu chủ đề (tên ở title/aria-label) — thay nhãn chữ "Tình yêu", "Tâm sự"… ở /dieu-uoc, trang ước (`solid`), /uoc-thanh, /xam-xi, /tai-khoan; `TopicMark` cùng kiểu cho chủ đề bài Trải lòng (vé bài, Đọc thêm, trang bài); cũng ở admin, Cây của tôi, khối Đọc tiếp, thẻ ước trong bài; `THEME_OPTS`/`TOPIC_OPTS` cho bộ lọc
     TopicFilter.tsx    # bộ lọc chủ đề GỌN: 1 nút (phễu / dấu chủ đề đang chọn) bấm mới mở bảng chọn (dùng style `.pg-more-pop`) — thay hàng chip chủ đề ở /dieu-uoc (trong hàng lọc `.wf-row`) và /tam-su (trong `.pg-tools`)
     Composer.tsx       # bảng viết (+ link "Kể câu chuyện trước rồi hãy ước" sang /tam-su/viet mang theo lời ước + chủ đề): chọn theme + nhập text -> POST /api/wishes; chưa đăng nhập: CTA ít chữ (1 dòng + 3 nhãn icon + nút "Tiếp tục với Google" có vệt sáng quét CSS) và nút gửi đổi thành "Gửi ẩn danh"
-    NavDock.tsx        # MENU dock góc dưới-phải (nút cuộn giấy có icon 3 gạch + chữ MENU): Cây/Viết (store) · Trải lòng (+ số bài, tải khi mở menu) · Tất cả ước · Điều ước của tôi · Góc xàm xí (route); ẩn khi roomOpen/composerOpen
-    NotificationBell.tsx # CHUÔNG thông báo (variant home/page): số chưa đọc, bảng thả xuống; tải khi mở trang/quay lại tab + REALTIME qua notifyPing
+    NavDock.tsx        # MENU dock góc dưới-phải (nút cuộn giấy có icon 3 gạch + chữ MENU): Viết (store) · Trải lòng (+ số bài) · Tất cả ước · Bảng Ước Thành · Góc xàm xí (route); KHÔNG có "Về cây" (đã ở cây) và mục "của tôi" (ở AccountButton); ẩn khi roomOpen/composerOpen
+    NotificationBell.tsx # `useNotifications()` (tải khi mở trang/quay lại tab + REALTIME qua notifyPing) + `NotificationPanel` (danh sách) + CHUÔNG mặc định (chỉ PageShell); trang chủ dùng hook + panel trong AccountButton
     Badge.tsx          # viên huy hiệu cạnh tên (huân chương mini + tên, màu theo loại; `big` cho trang cá nhân)
     BadgeArt.tsx       # HÌNH huy hiệu: huân chương SVG vẽ tay (ruy băng + đĩa gradient + vành vàng + biểu tượng riêng mỗi loại); `locked` = xám mờ (KHÔNG icon khoá)
     RichText.tsx       # hiển thị bài Trải lòng có định dạng: Markdown tối giản (**đậm**, *nghiêng*, ==tô sáng==, "> " trích dẫn, "- " danh sách) -> phần tử React, KHÔNG dangerouslySetInnerHTML
@@ -277,7 +277,7 @@ firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt
 - Thông báo: `grove-invite` (người được mời có tài khoản), `grove-join` (báo chủ / người mời), `grove-wish` (báo thành viên khác, id gộp `gwish__<gid>__<uid>` → 1 thông báo/cây/người, ước mới đè lên).
 
 ### Thông báo (chuông)
-`NotificationBell` (cạnh nút tài khoản ở trang chủ + góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (đồng hành điều ước (báo chủ, lần đầu) · điều ước mình đồng hành qua chặng / đạt được (báo người đồng hành, `notifyFollowers` ≤400 người, lô 50) · ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). **Realtime rẻ**: mỗi lần ghi, `lib/notify` còn chạm doc nhỏ `notifyPing/{uid}` `{at}`; chuông (người ĐÃ đăng nhập) nghe ĐÚNG doc đó bằng `onSnapshot` (`lib/notifyPing`, Firestore client nạp lười — người chưa đăng nhập không bao giờ tải) → đổi thì `GET /api/notifications`. Snapshot đầu bỏ qua (bell tự tải khi mở trang / quay lại tab). Không poll định kỳ. `PATCH {id?}` đánh dấu đã đọc. KHÔNG push/email.
+`NotificationBell` (góc phải hero của mọi trang `PageShell`; chỉ hiện khi đăng nhập). Trang chủ KHÔNG có chuông riêng: `AccountButton` dùng `useNotifications` — số chưa đọc trên avatar, mục "Thông báo" mở `NotificationPanel` ngay trong menu (nút quay lại). Server ghi `notifications` qua `lib/notify` (bắn-rồi-quên, lỗi không phá hành động chính) khi: hồi âm bài (báo chủ bài + những người đã hồi âm trước, tối đa 50) · ôm bài · bình luận điều ước · thả cảm xúc điều ước (đồng hành điều ước (báo chủ, lần đầu) · điều ước mình đồng hành qua chặng / đạt được (báo người đồng hành, `notifyFollowers` ≤400 người, lô 50) · ôm/cảm xúc dùng **id cố định** → mỗi người 1 thông báo/nội dung, bấm lại không spam). **Realtime rẻ**: mỗi lần ghi, `lib/notify` còn chạm doc nhỏ `notifyPing/{uid}` `{at}`; chuông (người ĐÃ đăng nhập) nghe ĐÚNG doc đó bằng `onSnapshot` (`lib/notifyPing`, Firestore client nạp lười — người chưa đăng nhập không bao giờ tải) → đổi thì `GET /api/notifications`. Snapshot đầu bỏ qua (bell tự tải khi mở trang / quay lại tab). Không poll định kỳ. `PATCH {id?}` đánh dấu đã đọc. KHÔNG push/email.
 
 ### Huy hiệu + nhiệm vụ (`lib/badges`, `lib/badgeServer`)
 - `badges/{uid}` = `{ 'mo-loi'?: ts, pioneerNo?, stats: { comments, replies, reactions, hugs, posts, wishes } }`.
@@ -423,7 +423,7 @@ Vercel: import `.env.local` khi tạo project.
 
 ## 8. Gotchas (đọc trước khi sửa)
 - **Chống spam ước**: `rateLimit` in-memory chỉ chặn trong 1 instance (Vercel có nhiều) → luật thật nằm ở `lib/wishLimit` (Firestore, trong transaction cấp số, đọc TRƯỚC mọi ghi). Ước bị admin gỡ/từ chối vẫn tính vào hạn mức. Đổi ngưỡng ở `WISH_LIMITS`; đổi độ dài tối thiểu ở `MIN_WISH_LEN`/`MIN_WISH_WORDS` (client Composer dùng chung `validateWish`, hiện bộ đếm `.cmp-min`). **1 ước công khai / người**: `findPublicWish` (lib/wishServer) chặn ở POST /api/wishes (gửi công khai) và PATCH /api/me/wishes (riêng tư → công khai); riêng tư không giới hạn; admin duyệt/ước ẩn danh không bị chặn. Check ngoài transaction — gửi song song đã bị luật cách ≥60s của wishLimit chặn.
-- **Trang chủ ≤480px**: cột phải `.wx` (giờ / chuông / tài khoản) xếp DỌC + `.brand` có max-width chừa ~96px, tiêu đề nhỏ lại — thêm nút vào `.wx` thì kiểm lại tiêu đề không bị đè ở 390px.
+- **Trang chủ ≤480px**: cột phải `.wx` (giờ / tài khoản) xếp DỌC + `.brand` có max-width chừa ~96px, tiêu đề nhỏ lại — thêm nút vào `.wx` thì kiểm lại tiêu đề không bị đè ở 390px.
 - **Diễn đàn/thông báo KHÔNG dùng composite index**: `livePosts` đọc ≤800 bài theo `createdAt` rồi lọc `status`/chủ đề trong bộ nhớ; `notifications`/`forum/mine` chỉ `where uid==` rồi sort bộ nhớ. Khi bài > ~800 hoặc thông báo/người > 60 thì thêm index (status,createdAt) / (uid,createdAt) và query thẳng. Memo `livePosts` là theo instance (15s) — instance khác có thể trễ ≤15s.
 - **Bài ẩn danh vẫn lưu `uid` + `author`** (để chủ quản lí, admin xử lý vi phạm); chỉ `publicPost`/`publicReply` giấu. Đừng trả thẳng doc ra client.
 - **PageShell tự mount `AuthBridge` + `NotificationBell`** — trang con không cần mount AuthBridge nữa (mount trùng vô hại).
