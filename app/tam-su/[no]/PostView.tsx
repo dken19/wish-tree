@@ -27,6 +27,7 @@ import {
 } from '@/lib/forum'
 import { ForumReport, GoogleButton, PostTicket, authed, topicOf } from '../shared'
 import { CommentSkeleton } from '@/components/ui/Skeleton'
+import ShareMenu from '@/components/ui/ShareMenu'
 
 function Avatar({ src }: { src: string | null }) {
   if (!src) return null
@@ -51,7 +52,6 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
   const hugLock = useRef(false)
   const [hugBusy, setHugBusy] = useState(false)
   const [formErr, setFormErr] = useState('')
-  const [copied, setCopied] = useState(false)
   // ?huy-hieu=1: vừa đăng bài và nhận huy hiệu Người Mở Lời -> lời chúc mừng (đọc URL ở client, trang là ISR)
   const [congrats, setCongrats] = useState(false)
   useEffect(() => {
@@ -136,19 +136,11 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
     else alert('Gỡ chưa được, thử lại nhé')
   }
 
-  async function share() {
-    const url = `${location.origin}${postPath(post.no)}`
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: post.title, url }).catch(() => {})
-      return
-    }
-    await navigator.clipboard?.writeText(url).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1800)
-  }
-
   return (
-    <PageShell title={FORUM_NAME} clock={false} backLabel={`Về ${FORUM_NAME}`} backHref={FORUM_PATH}>
+    <PageShell wide title={FORUM_NAME} clock={false} backLabel={`Về ${FORUM_NAME}`} backHref={FORUM_PATH}>
+      {/* desktop >=1040px: bài + hồi âm bên trái, "Đọc thêm" thành cột phải dính khi cuộn */}
+      <div className="fr-layout">
+      <div className="fr-main">
       {congrats && (
         <div className="fr-congrats" role="status">
           <Badge k="mo-loi" big />
@@ -203,18 +195,22 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
               {hugs} cái ôm
             </span>
           )}
-          <button className="pg-act" onClick={share}>
-            <Icon name="link" size={16} />
-            {copied ? 'Đã chép link' : 'Chia sẻ'}
-          </button>
-          {mine ? (
-            <button className="wt-link" onClick={remove}>
-              <Icon name="x" size={16} />
-              Gỡ bài
-            </button>
-          ) : (
-            <ForumReport postId={post.id} />
-          )}
+          {/* chia sẻ + hành động phụ (gỡ bài / báo cáo) gom vào MỘT menu */}
+          <ShareMenu
+            className="fr-share"
+            url={() => `${location.origin}${postPath(post.no)}`}
+            fbUrl={`https://cayuocnguyen.io.vn${postPath(post.no)}`}
+            title={post.title}
+          >
+            {mine ? (
+              <button className="wt-link" onClick={remove}>
+                <Icon name="x" size={16} />
+                Gỡ bài
+              </button>
+            ) : (
+              <ForumReport postId={post.id} />
+            )}
+          </ShareMenu>
         </div>
       </article>
 
@@ -277,16 +273,20 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
         )}
       </section>
 
+      </div>
       {related.length > 0 && (
-        <section className="fp-more" aria-labelledby="fp-more-h">
-          <h2 id="fp-more-h" className="fp-more-h">Đọc thêm ở {FORUM_NAME}</h2>
-          <ol className="wl">
-            {related.map((r) => (
-              <PostTicket key={r.id} p={r} />
-            ))}
-          </ol>
-        </section>
+        <aside className="fr-aside">
+          <section className="fp-more" aria-labelledby="fp-more-h">
+            <h2 id="fp-more-h" className="fp-more-h">Đọc thêm ở {FORUM_NAME}</h2>
+            <ol className="wl">
+              {related.map((r) => (
+                <PostTicket key={r.id} p={r} />
+              ))}
+            </ol>
+          </section>
+        </aside>
       )}
+      </div>
     </PageShell>
   )
 }

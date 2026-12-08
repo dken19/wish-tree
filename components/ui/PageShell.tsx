@@ -198,6 +198,7 @@ export default function PageShell({
   menu,
   clock = true,
   skyTheme,
+  wide = false,
   children,
 }: {
   title: string
@@ -216,6 +217,8 @@ export default function PageShell({
   clock?: boolean
   /** Chủ đề đang xem (vd /dieu-uoc?theme=yeu) -> đèn trời nền đổi kiểu theo chủ đề. */
   skyTheme?: string | null
+  /** Trang có cột phụ: desktop >=1040px nới khung nội dung để chia 2 cột (vd bài Trải lòng). */
+  wide?: boolean
   children: React.ReactNode
 }) {
   const clockRef = useRef<HTMLSpanElement>(null)
@@ -223,7 +226,7 @@ export default function PageShell({
   useSkyClock(clockRef)
   useLanternTouch(scrollRef)
   return (
-    <div className="pg">
+    <div className={wide ? 'pg pg-wide' : 'pg'}>
       <AuthBridge />
       <PageSky theme={skyTheme} />
       <div className="pg-scroll" ref={scrollRef}>

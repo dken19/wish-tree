@@ -5677,13 +5677,13 @@ button.wj-step:disabled {
     font-size: 12.5px;
     gap: 4px;
   }
-  .shm-btn {
+  .wd-bar .shm-btn {
     width: 40px;
     min-height: 40px;
     padding: 0;
     justify-content: center;
   }
-  .shm-btn span {
+  .wd-bar .shm-btn span {
     display: none;
   }
 }
@@ -5717,15 +5717,65 @@ button.wj-step:disabled {
   .wd-bar-rx {
     flex-basis: 100%;
   }
-  .shm-btn {
+  .wd-bar .shm-btn {
     width: auto;
     padding: 0 14px 0 12px;
   }
-  .shm-btn span {
+  .wd-bar .shm-btn span {
     display: inline;
   }
   .wd-bar .shm-pop {
     right: auto;
     left: 0;
   }
+}
+
+/* ===== Bài Trải lòng (/tam-su/[no]): Chia sẻ gom menu + desktop 2 cột (Đọc thêm bên phải) ===== */
+.fr-post-actions .fr-share {
+  margin-left: auto;
+}
+@media (min-width: 1040px) {
+  .pg-wide .pg-wrap {
+    max-width: 1120px;
+  }
+  .fr-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 40px;
+  }
+  .fr-main {
+    min-width: 0;
+  }
+  .fr-aside {
+    position: sticky;
+    top: 20px;
+  }
+  .fr-aside .fp-more {
+    margin-top: 0;
+  }
+  .fr-aside .fp-more-h {
+    color: var(--pg-ink);
+    font-size: 16px;
+  }
+  /* vé trong cột hẹp: bỏ đoạn trích dài, giữ tiêu đề + số hồi âm */
+  .fr-aside .tk {
+    --stub: 72px;
+  }
+  .fr-aside .fp-excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+/* bài + hồi âm là MỘT tấm liền (không 2 card rời): nối 2 khối, ngăn bằng kẻ mảnh */
+.fr-main > .fr-post {
+  border-radius: 12px 12px 0 0;
+}
+.fr-main > .fr-replies {
+  margin-top: 0;
+  border-radius: 0 0 12px 12px;
+  border-top: 1px solid var(--pg-line);
 }

@@ -71,7 +71,7 @@ app/
     shared.tsx         # authed(), GoogleButton, PostTicket (vé bài), ForumReport (⚑), topicOf
     viet/page.tsx, viet/ComposeView.tsx # viết bài (noindex): tiêu đề/chủ đề/thân + nháp localStorage + ẩn danh + WishLinker (gắn ước: không / chọn ước của tôi / viết ước mới)
     [no]/page.tsx      # ISR 120s, metadata OG, JSON-LD DiscussionForumPosting + BreadcrumbList; + `related` ≤4 bài (`relatedPosts`, cùng chủ đề trước) -> khối "Đọc thêm" cuối PostView
-    [no]/PostView.tsx  # bài + khối điều ước kèm theo + Ôm một cái + Chia sẻ + Gỡ bài (chủ) / Báo cáo; hồi âm (#hoi-am) có StickerBar + ẩn danh
+    [no]/PostView.tsx  # bài + khối điều ước kèm theo + Ôm một cái + `ShareMenu` (Sao chép link · Gửi qua ứng dụng · Facebook · Gỡ bài (chủ) / Báo cáo); bài + hồi âm (#hoi-am, StickerBar + ẩn danh) là MỘT tấm liền; `PageShell wide` → desktop ≥1040px 2 cột, "Đọc thêm" thành cột phải dính (`.fr-layout`/`.fr-aside`)
   cay-cua-toi/          # CÂY CỦA TÔI — cây ước KÍN cho nhóm (noindex, robots chặn, cần đăng nhập)
     page.tsx, GrovesView.tsx # danh sách: Lời mời đang chờ (Vào cây / Từ chối) + Cây bạn đang ở (thẻ) + Trồng cây mới (tên, lời giới thiệu) + <UserCode>
     [id]/page.tsx      # server: đọc params + ?moi= (mã link mời) -> <GroveView>; metadata KHÔNG chứa tên cây (cây kín)
