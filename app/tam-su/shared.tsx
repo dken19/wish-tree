@@ -10,6 +10,7 @@ import { TOPICS, isTopicKey, postPath, type ForumPostSummary } from '@/lib/forum
 import Icon from '@/components/ui/Icon'
 import ReactionIcon from '@/components/ui/ReactionIcon'
 import Badge from '@/components/ui/Badge'
+import { TopicMark } from '@/components/ui/ThemeMark'
 
 export async function authed(input: string, init?: RequestInit) {
   const token = await getIdToken()
@@ -50,7 +51,7 @@ export function PostTicket({ p, fresh }: { p: ForumPostSummary; fresh?: number }
   return (
     <li className={`tk fp${p.pinned ? ' fp-pin' : ''}`} style={{ '--tk-c': tp.color } as React.CSSProperties}>
       <div className="tk-stub">
-        <span className="fp-topic">{tp.label}</span>
+        <TopicMark topic={p.topic} />
         <span className="tk-date">
           {day}
           <br />

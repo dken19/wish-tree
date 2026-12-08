@@ -28,6 +28,7 @@ import {
 import { ForumReport, GoogleButton, PostTicket, authed, topicOf } from '../shared'
 import { CommentSkeleton } from '@/components/ui/Skeleton'
 import ShareMenu from '@/components/ui/ShareMenu'
+import { TopicMark } from '@/components/ui/ThemeMark'
 
 function Avatar({ src }: { src: string | null }) {
   if (!src) return null
@@ -154,7 +155,7 @@ export default function PostView({ post, related = [] }: { post: ForumPost; rela
       )}
       <article className="fr-post" style={{ '--tk-c': tp.color } as React.CSSProperties}>
         <div className="fr-post-meta">
-          <span className="fp-topic">{tp.label}</span>
+          <TopicMark topic={post.topic} />
           <span className="fr-who">
             <Avatar src={post.photo} />
             {post.author ?? 'Ẩn danh'}

@@ -3244,16 +3244,6 @@ button.wj-step:disabled {
 .tk.fp {
   --stub: 92px;
 }
-.fp-topic {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--tk-c) 75%, var(--pg-ink));
-  border: 1.5px solid color-mix(in srgb, var(--tk-c) 60%, transparent);
-  border-radius: 99px;
-  padding: 1px 8px;
-  white-space: nowrap;
-}
 .fp-new {
   color: var(--pg-act);
   border-color: var(--pg-act);
