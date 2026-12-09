@@ -39,8 +39,10 @@ Trang chủ là **cây 3D treo điều ước (giấy đỏ)**, có gió + trờ
 - Đổi tính năng người dùng / cách chạy / deploy → cập nhật `README.md`.
 - Đổi stack, lệnh, hoặc nguyên tắc lớn → cập nhật phần tóm tắt trong `AGENTS.md` này.
 
+- Sửa `firestore.indexes.json` (hoặc thêm truy vấn Firestore cần composite index) → **tự chạy `npm run deploy:indexes` ngay**, không đợi nhắc, rồi kiểm tra index READY. Push code KHÔNG deploy index (thiếu index = truy vấn lỗi im lặng trên prod, vd `getWishMore`).
+
 - Đổi tính năng người dùng / thêm trang công khai → cập nhật luôn **`lib/agentContent.ts`** (nguồn của `/llms.txt`, `/llms-full.txt`, bản Markdown cho AI agent qua `proxy.ts`).
 
 Giữ docs ngắn gọn, đúng hiện trạng. Coi việc cập nhật docs là **một phần của Definition of Done**, không phải việc làm thêm.
 
-Lệnh: `npm run dev` (cổng 3000) · `npm run build` · `npm run lint` · `npm run seed` (seed Firestore) · `npm run seed:mau` (ước mẫu Xuân Phong có ảnh). Cấu hình ở `.env.local` (mẫu: `.env.local.example`). Deploy: push `master` → Vercel tự deploy; CI ở `.github/workflows/ci.yml`.
+Lệnh: `npm run dev` (cổng 3000) · `npm run build` · `npm run lint` · `npm run seed` (seed Firestore) · `npm run seed:mau` (ước mẫu Xuân Phong có ảnh) · `npm run deploy:indexes` (đẩy firestore.indexes.json lên prod). Cấu hình ở `.env.local` (mẫu: `.env.local.example`). Deploy: push `master` → Vercel tự deploy; CI ở `.github/workflows/ci.yml`.

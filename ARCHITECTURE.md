@@ -240,7 +240,7 @@ public/samples/        # ảnh minh hoạ cho dữ liệu mẫu (WebP đã nén 
 firestore.rules        # client read 'approved' (wishes) + notifyPing/{uid} (chỉ chủ uid); write = false (ghi qua Admin SDK)
 storage.rules          # Firebase Storage: client read/write = false (upload chỉ qua API/Admin SDK; ảnh xem bằng URL token)
 firebase.json          # trỏ firestore.rules + firestore.indexes.json + storage.rules cho `firebase deploy`
-firestore.indexes.json # composite index cho /api/wishes/list: (status,createdAt) + (status,theme,createdAt)
+firestore.indexes.json # composite index: (status,createdAt DESC) + (status,theme,createdAt DESC) cho /api/wishes/list + (status,createdAt ASC) cho getWishMore. Sửa file -> CHẠY NGAY `npm run deploy:indexes` (Vercel KHÔNG deploy index)
 .github/workflows/ci.yml # CI: lint + build mỗi push/PR vào master
 ```
 

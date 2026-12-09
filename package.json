@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "node scripts/seed.mjs",
-    "seed:mau": "node scripts/seed-sample.mjs"
+    "seed:mau": "node scripts/seed-sample.mjs",
+    "deploy:indexes": "firebase deploy --only firestore:indexes --project wish-tree-bc3db --account khuctruonghuy2000@gmail.com --non-interactive"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
