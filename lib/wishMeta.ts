@@ -97,10 +97,10 @@ export const cleanDisplayName = (s: unknown) => String(s ?? '').replace(/\s+/g, 
 
 /** Ảnh đính kèm điều ước (chỉ người đăng nhập, 1 ảnh, server nén WebP ≤1280px). */
 export type WishImage = { url: string; w: number; h: number }
-/** Đọc field `image` từ doc -> chỉ nhận URL Firebase Storage do server ghi; sai dạng -> null. */
+/** Đọc field `image` từ doc -> chỉ nhận URL ảnh do server ghi (Vercel Blob / Firebase Storage); sai dạng -> null. */
 export function readWishImage(v: unknown): WishImage | null {
   const o = v as { url?: unknown; w?: unknown; h?: unknown } | null | undefined
-  if (!o || typeof o.url !== 'string' || !o.url.startsWith('https://firebasestorage.googleapis.com/')) return null
+  if (!o || typeof o.url !== 'string' || !(o.url.startsWith('https://firebasestorage.googleapis.com/') || /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(o.url))) return null
   const w = Number(o.w)
   const h = Number(o.h)
   return { url: o.url, w: w > 0 ? w : 1, h: h > 0 ? h : 1 }

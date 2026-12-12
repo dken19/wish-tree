@@ -9,8 +9,7 @@ import { isThemeKey } from '@/lib/themes'
 import { ipFromHeaders, rateLimit } from '@/lib/ratelimit'
 import { counterRef, ensureNumbering, findPublicWish, newShareKey, onePublicMessage } from '@/lib/wishServer'
 import { privateWishPath, searchTokens, type WishImage } from '@/lib/wishMeta'
-import { MAX_UPLOAD, deleteStorageFile, toWebp, uploadWebp } from '@/lib/imageServer'
-import { getAdminBucket } from '@/lib/firebase.admin'
+import { MAX_UPLOAD, deleteStorageFile, isImageStorageConfigured, toWebp, uploadWebp } from '@/lib/imageServer'
 import { WishLimitError, checkWishLimit, wishLimitKey } from '@/lib/wishLimit'
 
 export const runtime = 'nodejs'
@@ -110,8 +109,8 @@ export async function POST(req: Request) {
     // chặn spam ảnh: tối đa 10 ảnh / giờ / tài khoản (ngoài giới hạn gửi ước theo IP)
     if (!rateLimit(`wish-img:${uid}`, 10, 60 * 60_000).ok)
       return NextResponse.json({ error: 'Bạn đã gửi nhiều ảnh quá, nghỉ chút rồi thử lại nhé' }, { status: 429 })
-    if (!getAdminBucket())
-      return NextResponse.json({ error: 'Máy chủ chưa cấu hình nơi lưu ảnh (Firebase Storage)' }, { status: 503 })
+    if (!isImageStorageConfigured())
+      return NextResponse.json({ error: 'Máy chủ chưa cấu hình nơi lưu ảnh' }, { status: 503 })
     if (!imageFile.type.startsWith('image/') || imageFile.size > MAX_UPLOAD)
       return NextResponse.json({ error: 'Ảnh không hợp lệ hoặc lớn quá (tối đa 4 MB)' }, { status: 400 })
     try {

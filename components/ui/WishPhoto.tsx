@@ -11,7 +11,7 @@ import type { WishImage } from '@/lib/wishMeta'
 const RATIO: Record<'card' | 'detail', [number, number]> = { card: [4 / 3, 2], detail: [4 / 5, 2] }
 
 /**
- * Ảnh đính kèm điều ước (WebP do server nén, Firebase Storage). Bấm -> xem lớn (lightbox, Esc/chạm nền để đóng).
+ * Ảnh đính kèm điều ước (WebP do server nén, Vercel Blob). Bấm -> xem lớn (lightbox, Esc/chạm nền để đóng).
  * variant: 'card' (thẻ đọc ở cây), 'thumb' (vé danh sách, ô vuông nhỏ), 'detail' (trang chi tiết).
  * Ảnh LUÔN hiện nguyên vẹn (contain, không cắt) trong khung tỉ lệ kẹp; nếu tỉ lệ ảnh nằm ngoài khoảng kẹp
  * (ảnh dọc 9:16, ảnh panorama…) thì phần trống được lấp bằng CHÍNH ảnh đó phóng to + làm mờ (.wp-fill).

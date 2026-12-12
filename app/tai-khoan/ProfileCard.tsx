@@ -11,7 +11,7 @@ type Props = {
   onChange: (u: AuthUser) => void
 }
 
-// Thẻ hồ sơ ở /tai-khoan: ảnh đại diện (bấm để đổi, nén WebP ở server -> Firebase Storage) + tên hiển thị
+// Thẻ hồ sơ ở /tai-khoan: ảnh đại diện (bấm để đổi, nén WebP ở server -> Vercel Blob) + tên hiển thị
 // (đổi ở Firebase Auth + tên trên điều ước/bình luận cũ) + đăng xuất. API: /api/me/profile.
 export default function ProfileCard({ user, demo, onChange }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
@@ -107,8 +107,8 @@ export default function ProfileCard({ user, demo, onChange }: Props) {
     }
   }
 
-  // ảnh tự tải lên nằm ở Firebase Storage -> mới hiện nút "Dùng ảnh Google"
-  const ownPhoto = !!user.photo && user.photo.includes('firebasestorage') && user.photo.includes('avatars')
+  // ảnh tự tải lên (Vercel Blob / Firebase Storage, thư mục avatars) -> mới hiện nút "Dùng ảnh Google"
+  const ownPhoto = !!user.photo && (user.photo.includes('blob.vercel-storage.com') || user.photo.includes('firebasestorage')) && user.photo.includes('avatars')
 
   return (
     <section className="acc-profile" aria-label="Hồ sơ của bạn">

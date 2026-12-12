@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
-import { getAdminAuth, getAdminBucket, getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
+import { getAdminAuth, getAdminDb, isAdminConfigured } from '@/lib/firebase.admin'
 import { containsProfanity } from '@/lib/profanity'
 import { rateLimit } from '@/lib/ratelimit'
 import { NAME_MAX, NAME_MIN, cleanDisplayName } from '@/lib/wishMeta'
 import { viewerFromRequest } from '@/lib/wishServer'
 import { revalidateWishPage } from '@/lib/wishDetail'
-import { MAX_UPLOAD, toWebp, uploadWebp } from '@/lib/imageServer'
+import { MAX_UPLOAD, deleteStoragePrefix, isImageStorageConfigured, toWebp, uploadWebp } from '@/lib/imageServer'
 
 export const runtime = 'nodejs'
 
@@ -77,11 +77,10 @@ export async function PATCH(req: Request) {
   return NextResponse.json({ ok: true, name })
 }
 
-// POST (body = ảnh, Content-Type image/*): ảnh đại diện mới -> nén WebP vuông 256px -> Firebase Storage.
+// POST (body = ảnh, Content-Type image/*): ảnh đại diện mới -> nén WebP vuông 256px -> lib/imageServer (Vercel Blob).
 export async function POST(req: Request) {
   if (!isAdminConfigured) return deny(503, 'Máy chủ chưa cấu hình lưu trữ (Firebase Admin)')
-  const bucket = getAdminBucket()
-  if (!bucket) return deny(503, 'Máy chủ chưa cấu hình nơi lưu ảnh (Firebase Storage)')
+  if (!isImageStorageConfigured()) return deny(503, 'Máy chủ chưa cấu hình nơi lưu ảnh')
   const viewer = await viewerFromRequest(req, true)
   if (!viewer) return deny(401, 'Đăng nhập để đổi ảnh đại diện nhé')
 
@@ -110,12 +109,7 @@ export async function POST(req: Request) {
   await getAdminAuth()!.updateUser(viewer.uid, { photoURL: url })
   await propagate(viewer.uid, { photo: url })
 
-  try {
-    const [old] = await bucket.getFiles({ prefix: dir })
-    await Promise.all(old.filter((f) => f.name !== path).map((f) => f.delete({ ignoreNotFound: true })))
-  } catch (e) {
-    console.warn('[profile] chưa xoá được ảnh cũ', e)
-  }
+  await deleteStoragePrefix(dir, path)
   return NextResponse.json({ ok: true, photo: url, bytes: webp.length })
 }
 
@@ -132,14 +126,6 @@ export async function DELETE(req: Request) {
   const fallback = u.providerData.find((p) => p.photoURL)?.photoURL ?? null
   await fa.updateUser(viewer.uid, { photoURL: fallback })
   await propagate(viewer.uid, { photo: fallback })
-  const bucket = getAdminBucket()
-  if (bucket) {
-    try {
-      const [old] = await bucket.getFiles({ prefix: `avatars/${viewer.uid}/` })
-      await Promise.all(old.map((f) => f.delete({ ignoreNotFound: true })))
-    } catch (e) {
-      console.warn('[profile] chưa xoá được ảnh cũ', e)
-    }
-  }
+  if (isImageStorageConfigured()) await deleteStoragePrefix(`avatars/${viewer.uid}/`)
   return NextResponse.json({ ok: true, photo: fallback })
 }

@@ -16,8 +16,7 @@ import {
 } from '@/lib/forum'
 import { livePosts, pinFirst, postsCol, revalidatePost, summarize, syncWishStory } from '@/lib/forumServer'
 import { badgeRef } from '@/lib/badgeServer'
-import { getAdminBucket } from '@/lib/firebase.admin'
-import { MAX_UPLOAD, deleteStorageFile, toWebp, uploadWebp, type WebpResult } from '@/lib/imageServer'
+import { MAX_UPLOAD, deleteStorageFile, isImageStorageConfigured, toWebp, uploadWebp, type WebpResult } from '@/lib/imageServer'
 import { bestBadge, readStats } from '@/lib/badges'
 
 export const runtime = 'nodejs'
@@ -101,7 +100,7 @@ export async function POST(req: Request) {
   if (files.length) {
     if (!rateLimit(`post-img:${viewer.uid}`, 9, 60 * 60_000).ok)
       return deny(429, 'Bạn đã đăng nhiều ảnh quá, nghỉ chút rồi thử lại nhé')
-    if (!getAdminBucket()) return deny(503, 'Máy chủ chưa cấu hình nơi lưu ảnh (Firebase Storage)')
+    if (!isImageStorageConfigured()) return deny(503, 'Máy chủ chưa cấu hình nơi lưu ảnh')
     for (const f of files) {
       if (!f.type.startsWith('image/') || f.size > MAX_UPLOAD) return deny(400, 'Có ảnh không hợp lệ hoặc lớn quá')
       try {
